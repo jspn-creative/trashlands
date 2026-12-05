@@ -1,0 +1,59 @@
+# Image prompting for Pixi
+
+Use this guidance for every image that you generate for Trashlands. It serves two goals. A concept must look like something that a Pixi v8 game with a top-down camera can draw. An asset must load into Pixi and work there. Update the Learnings section after each round.
+
+## Shared rules
+
+- Name the camera: straight top-down orthographic view, no perspective, no tilt, no horizon.
+- Ask for flat lighting from above, with no cast shadows that change direction across the frame. Pixi draws shadows as offset or blurred sprites, not as scene lighting.
+- Name a limited palette and a clear outline style. Pixi reproduces flat fills, gradients, and textures well, but not painterly detail at every scale.
+- Ask for a readable silhouette at small size, because the camera zooms out as a blob grows.
+- Exclude depth of field, lens blur, volumetric light, reflections, and photoreal materials. These need custom shaders or do not exist in Pixi.
+- End every prompt with the style block below, word for word, and then the palette of the map. Images from separate calls then look like one game.
+
+```text
+Style: 2D top-down browser game. Straight overhead orthographic view, no perspective, no tilt, no horizon. Flat color fills. Every object has an outline in a darker shade of its own fill color, never black. Flat lighting from above, with one soft pale highlight toward the upper left of each object. Muted ground colors, brighter objects. Low detail that reads well at small size. No depth of field, no lens blur, no volumetric light, no reflections, no photoreal materials.
+```
+
+The block states what `trash.ts` and `blob.ts` draw on every map. The palettes come from `maps.ts`:
+
+- `junkyard`: grass `#b5c078` and `#a9b56c`, dirt `#c2b284`, tufts `#8ba14f`, wall `#6b4c26`.
+- `boardwalk`: grass `#aeba7d`, planks `#b08752`, sand `#e3d29b`, ocean `#4f93c4`, foam `#f4fbff`.
+- `deepend`: water `#6592a0`, light bands `#8fc0c9`, deep pockets `#46707e`, kelp `#3f7a52`, coral `#d97a6a`.
+- `junkorbit`: space `#0b0e1c`, nebula `#3a2a5c` and `#1f3a52`, debris `#4a5568`, stars `#dce8ff`, wall `#5fe0e8`.
+- `scrapcity`: sidewalk `#8a8a86` and `#9c9c94`, asphalt `#4a4a48`, lane lines `#e8d24a`, grime `#2f2a24`.
+
+## Scene concepts
+
+- Ask for an in-game screenshot of a 2D browser game, not concept art, an illustration, or a poster.
+- Pass a current screenshot from `.visuals/before/` as a reference, and ask the model to keep the layout, the HUD position, and the blob shapes.
+
+## Textures
+
+- Ask for a seamless tileable square with no objects that cut the edge and no strong focal point, because `TilingSprite` repeats it.
+- A seam shows when the texture repeats in the game, or when you view the tile 2 by 2. If you confirm that an endpoint got a prompt for a tileable texture and produced one that does not tile, record that endpoint in Learnings. From then on, view every texture from that endpoint 2 by 2 and fix the seam before use.
+
+## Sprites
+
+- Ask for one object, centered, with no shadow baked in. The game draws its own shadow, `#1c150d` at 16 to 20 percent opacity.
+- Prefer an endpoint that outputs a transparent background, because removal of a colored background leaves a colored fringe. If no such endpoint is available, ask for a flat background color far from the colors of the object, remove it, and look at the edges.
+
+## Example prompts
+
+Each example is the part that you write for one image. `<style block>` stands for the full block above.
+
+```text
+Seamless tileable square texture: worn park grass with scattered dirt patches. No shadows, no objects that cross the edges, no focal point. <style block> Palette: grass #b5c078 and #a9b56c, dirt #c2b284, tufts #8ba14f.
+```
+
+```text
+Single crushed soda can, game sprite, centered on a transparent background. Fill #5fa8dc, outline #2f6d9c, no cast shadow. Readable at 48 pixels. <style block>
+```
+
+```text
+Edit the attached in-game screenshot. Keep the camera, the layout, the HUD, and the round blob characters exactly. Replace the flat ground with a textured park lawn, and add soft drop shadows under trash items and blobs. No bloom beyond a soft glow on pickups. It must look like the same game, rendered by a 2D WebGL engine. <style block> Palette: grass #b5c078 and #a9b56c, dirt #c2b284, tufts #8ba14f, wall #6b4c26.
+```
+
+## Learnings
+
+Record each finding as one line: the fal endpoint, the image size, the problem that the image showed, the prompt change that fixed it, and the date. A learning holds only for the model that produced it. Start the line with `Does not tile:` for an endpoint that fails the texture note above.

@@ -113,6 +113,8 @@ export interface MatchOptions {
   map: MapSpec;
   /** Zen mode (M5): no timer, no lives, no bots, no hazards — just cleaning. */
   zen: boolean;
+  /** Dev capture: a grazer bot steers the player, so one seed always plays the same match. */
+  autopilot?: boolean;
   onEnd: (result: MatchResult) => void;
 }
 
@@ -156,6 +158,7 @@ export class Game {
   readonly player: Blob;
   private readonly blobs: Blob[] = [];
   private readonly bots: BotDriver[] = [];
+  private readonly autopilot: BotDriver | null = null;
   private readonly botLabels = new Map<Blob, Text>();
   private readonly crown: Graphics;
   private readonly field: TrashField;
@@ -237,6 +240,7 @@ export class Game {
     // Low-traction maps (Junk Orbit): everyone skids, players and bots alike.
     if (opts.map.drift) this.player.traction = 0.4;
     this.blobs.push(this.player);
+    if (opts.autopilot) this.autopilot = new BotDriver(this.player, "grazer", new Rng(opts.seed + 17));
 
     const blobLayer = new Container();
     blobLayer.addChild(this.player.container);
@@ -368,6 +372,15 @@ export class Game {
     this.accumulator = 0;
   }
 
+  /** Dev capture: play `steps` fixed timesteps in one go, then hold still. */
+  advance(steps: number): void {
+    for (let i = steps; i > 0 && !this.over; i--) {
+      this.step(STEP);
+      this.render(STEP);
+    }
+    this.paused = true;
+  }
+
   destroy(): void {
     this.sound.stopAmbient();
     this.app.ticker.remove(this.tick);
@@ -422,7 +435,6 @@ export class Game {
     }
 
     // Steering + movement.
-    this.player.update(dt, this.steerDir());
     const botCtx = {
       blobs: this.blobs,
       field: this.field,
@@ -434,6 +446,7 @@ export class Game {
           ? { active: true, x: this.golden.x, y: this.golden.y }
           : undefined,
     };
+    this.player.update(dt, this.autopilot ? this.autopilot.update(dt, botCtx) : this.steerDir());
     for (const driver of this.bots) {
       driver.blob.update(dt, driver.update(dt, botCtx));
     }

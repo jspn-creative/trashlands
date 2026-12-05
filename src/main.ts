@@ -1,7 +1,7 @@
 import { Application } from "pixi.js";
 import { registerSW } from "virtual:pwa-register";
 import { ACHIEVEMENTS, newlyEarned } from "./game/achievements";
-import { BOT_COUNT, CLASSES, PLAYER_LIVES } from "./game/config";
+import { BOT_COUNT, CLASSES, PLAYER_LIVES, STEP } from "./game/config";
 import { dailyChallenges, dailySeed, dayKey, prevDayKey } from "./game/daily";
 import { Game, MatchResult } from "./game/game";
 import { Input } from "./game/input";
@@ -680,6 +680,63 @@ async function boot(): Promise<void> {
     // Don't keep serenading a backgrounded tab.
     music.setDucked(document.hidden || (game?.paused ?? false));
   });
+
+  // Dev capture URL: ?map=<id>&seed=<n>&t=<seconds> opens that map with a fixed seed, plays t seconds on autopilot, then holds still, so two loads of one URL draw the same frame. Adding &bench=<frames> then plays that many more frames back to back, without waiting for the display, and shows what one frame costs.
+  const devCapture = (q: URLSearchParams) => {
+    if (!q.has("map")) return;
+    sound.enabled = false;
+    music.enabled = false;
+    hideOverlays();
+    game = new Game(app, input, sound, {
+      league: 0,
+      seed: Number(q.get("seed") ?? 1),
+      // Shake jitter is unseeded.
+      shakeEnabled: false,
+      skin: skinSpec("", 0),
+      trail: "",
+      map: mapById(q.get("map")!),
+      zen: false,
+      autopilot: true,
+      onEnd: () => {},
+    });
+    game.play();
+    game.advance(Math.round(Number(q.get("t") ?? 30) / STEP));
+
+    const frames = Number(q.get("bench") ?? 0);
+    if (frames > 0) {
+      const gl = (app.renderer as { gl?: WebGL2RenderingContext }).gl;
+      const pixel = new Uint8Array(4);
+      const frame = () => {
+        game?.advance(1);
+        app.render();
+        // Reading a pixel back waits for the GPU to finish the frame, so GPU time counts too.
+        gl?.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      };
+      // Shader compiles and texture uploads land in the first frames, so they stay out of the sample.
+      for (let i = 0; i < 30; i++) frame();
+      const start = performance.now();
+      let last = start;
+      let worst = 0;
+      for (let i = 0; i < frames; i++) {
+        frame();
+        const now = performance.now();
+        worst = Math.max(worst, now - last);
+        last = now;
+      }
+      const result = { frames, avgMs: +((last - start) / frames).toFixed(2), worstMs: +worst.toFixed(2) };
+      (window as unknown as Record<string, unknown>).__bench = result;
+      const out = document.createElement("div");
+      out.id = "bench";
+      out.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:99;padding:4px 8px;background:#000c;color:#fff;font:12px monospace";
+      out.textContent = `bench: ${result.avgMs} ms avg, ${result.worstMs} ms worst, ${frames} frames`;
+      document.body.appendChild(out);
+    }
+
+    // Set once the held frame is drawn, for a capture tool to wait on.
+    app.render();
+    document.documentElement.dataset.capture = "ready";
+  };
+  if (import.meta.env.DEV) devCapture(new URLSearchParams(location.search));
 
   // Menu bed starts here; autoplay policy usually defers it to the first tap.
   music.play("main");
