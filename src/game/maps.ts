@@ -1,6 +1,6 @@
 import { Graphics } from "pixi.js";
 import { WORLD_SIZE } from "./config";
-import { DecalCounts } from "./decals";
+import { GroundDecals } from "./decals";
 import { Rng } from "./rng";
 
 /** Where Boardwalk Dump's beach and water start (x coords). */
@@ -28,8 +28,8 @@ export interface MapSpec {
   drift?: boolean;
   /** Once-per-match map-wide event: a huge score bonus contested by every blob (M9). */
   goldenDumpster?: boolean;
-  /** Tufts and pebbles from the decal atlas, scattered over the ground and under the grime. */
-  groundDecals?: DecalCounts;
+  /** Small drawings from a generated sheet, scattered over the ground and under the grime. */
+  groundDecals?: GroundDecals;
   buildGround(rng: Rng): Graphics;
 }
 
@@ -51,7 +51,13 @@ export const MAPS: MapSpec[] = [
     ],
     hazards: [],
     spawnMaxX: WORLD_SIZE - 80,
-    groundDecals: { tufts: 1000, pebbles: 600 },
+    groundDecals: {
+      sheet: "gptimage-2",
+      kinds: [
+        { kind: "pebble", count: 600, width: 17, size: [0.6, 1.3], clump: 2, spread: [10, 34], rotate: 0.5 },
+        { kind: "tuft", count: 1000, width: 37, stance: "base", clump: 4, spread: [46, 130] },
+      ],
+    },
     buildGround: buildJunkyard,
   },
   {

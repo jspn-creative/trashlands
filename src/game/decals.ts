@@ -2,103 +2,127 @@ import { Assets, Container, Rectangle, Sprite, Texture } from "pixi.js";
 import { WORLD_SIZE } from "./config";
 import { Rng } from "./rng";
 
-/** How many of each ground decal a map scatters over its floor. */
-export interface DecalCounts {
-  tufts: number;
-  pebbles: number;
+/** One kind of small ground drawing, for example a grass tuft, a pebble, or a shell. */
+export interface DecalKind {
+  /** The `kind` of the frames in the sheet's JSON file. */
+  kind: string;
+  /** How many the map scatters. */
+  count: number;
+  /** World-unit width of a frame of median width. */
+  width: number;
+  /** Size varies by this factor range. Defaults to 0.75 to 1.25. */
+  size?: [number, number];
+  /** "base" is for a thing drawn from the side that stands up, such as a tuft: it sits on its bottom edge and overlaps the ones behind it. "flat" is for a thing seen from above, such as a pebble. Defaults to "flat". */
+  stance?: "base" | "flat";
+  /** The most that grow together in one clump. Defaults to 1, which scatters each one alone. */
+  clump?: number;
+  /** How far a clump member sits from the clump's first one, in world units. Defaults to 40 to 120. */
+  spread?: [number, number];
+  /** The most a decal turns either way, in radians. Defaults to 0. */
+  rotate?: number;
+  /** Where the decal can land, in world units. Each side defaults to the wall. */
+  area?: { minX?: number; maxX?: number; minY?: number; maxY?: number };
+}
+
+/** The decal sheet that a map loads, and what it scatters from that sheet over its floor. */
+export interface GroundDecals {
+  /** File name, without extension, of the sheet in the map's decal folder. */
+  sheet: string;
+  kinds: DecalKind[];
 }
 
 interface Frame {
-  kind: "tuft" | "pebble";
+  kind: string;
   x: number;
   y: number;
   w: number;
   h: number;
 }
 
-interface DecalSet {
+interface FrameSet {
   textures: Texture[];
-  /** Draws a frame of median width at the kind's base width in world units. */
-  scale: number;
+  medianW: number;
 }
 
-/** World-unit width of a median tuft and a median pebble. */
-const TUFT_W = 37;
-const PEBBLE_W = 17;
 /** Decals keep this far from the walls. */
 const MARGIN = 60;
 
-let tufts: DecalSet | null = null;
-let pebbles: DecalSet | null = null;
+/** Loaded sheets by map id: each kind's frames. */
+const sheets = new Map<string, Map<string, FrameSet>>();
 
-/** Proof build: the atlas lives in the git-ignored .visuals folder, which only the dev server serves. If it is missing, the maps draw no decals. */
-export async function loadGroundDecals(name: string): Promise<void> {
-  const base = `/.visuals/assets/decals/${name}`;
-  try {
-    const { frames } = (await (await fetch(`${base}.json`)).json()) as { frames: Frame[] };
-    const atlas = await Assets.load<Texture>({ src: `${base}.png`, data: { autoGenerateMipmaps: true } });
-    const set = (kind: Frame["kind"], width: number): DecalSet => {
-      const own = frames.filter((f) => f.kind === kind);
-      const widths = own.map((f) => f.w).sort((a, b) => a - b);
-      return {
-        textures: own.map((f) => new Texture({ source: atlas.source, frame: new Rectangle(f.x, f.y, f.w, f.h) })),
-        scale: width / widths[widths.length >> 1],
-      };
-    };
-    tufts = set("tuft", TUFT_W);
-    pebbles = set("pebble", PEBBLE_W);
-  } catch {
-    tufts = pebbles = null;
-  }
+/** Proof build: the sheets live in the git-ignored .visuals folder, which only the dev server serves. A map whose sheet is missing draws no decals. `override` loads that sheet name for every map, and "none" loads nothing. */
+export async function loadGroundDecals(maps: { id: string; groundDecals?: GroundDecals }[], override: string | null): Promise<void> {
+  await Promise.all(
+    maps.map(async (map) => {
+      if (!map.groundDecals) return;
+      const base = `/.visuals/assets/decals/${map.id}/${override ?? map.groundDecals.sheet}`;
+      try {
+        const res = await fetch(`${base}.json`);
+        // The dev server answers a missing file with the app's HTML page.
+        if (!res.ok || !res.headers.get("content-type")?.includes("json")) return;
+        const { frames } = (await res.json()) as { frames: Frame[] };
+        const atlas = await Assets.load<Texture>({ src: `${base}.png`, data: { autoGenerateMipmaps: true } });
+        const kinds = new Map<string, FrameSet>();
+        for (const kind of new Set(frames.map((f) => f.kind))) {
+          const own = frames.filter((f) => f.kind === kind);
+          const widths = own.map((f) => f.w).sort((a, b) => a - b);
+          kinds.set(kind, {
+            textures: own.map((f) => new Texture({ source: atlas.source, frame: new Rectangle(f.x, f.y, f.w, f.h) })),
+            medianW: widths[widths.length >> 1],
+          });
+        }
+        sheets.set(map.id, kinds);
+      } catch {}
+    }),
+  );
 }
 
-/** Grass tufts and pebbles scattered over a map's floor, or null if no atlas loaded. Uses its own seeded RNG, so the decals never shift the match's random stream. */
-export function buildGroundDecals(seed: number, counts: DecalCounts): Container | null {
-  if (!tufts || !pebbles || !tufts.textures.length || !pebbles.textures.length) return null;
+/** The map's decals scattered over its floor, or null if its sheet did not load. Uses its own seeded RNG, so the decals never shift the match's random stream. */
+export function buildGroundDecals(mapId: string, seed: number, spec: GroundDecals): Container | null {
+  const sheet = sheets.get(mapId);
+  if (!sheet) return null;
   const rng = new Rng(seed ^ 0x51ed270b);
   const layer = new Container();
   // The decals never move, so only the camera transform changes from frame to frame.
   layer.isRenderGroup = true;
   layer.interactiveChildren = false;
-  const spot = () => rng.range(MARGIN, WORLD_SIZE - MARGIN);
-  const near = (c: number, d: number) => Math.min(WORLD_SIZE - MARGIN, Math.max(MARGIN, c + d));
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-  for (let left = counts.pebbles; left > 0; ) {
-    const cx = spot();
-    const cy = spot();
-    const n = Math.min(left, rng.next() < 0.3 ? 2 : 1);
-    for (let i = 0; i < n; i++) {
-      const s = new Sprite(rng.pick(pebbles.textures));
-      s.anchor.set(0.5);
-      s.position.set(near(cx, i * rng.range(-34, 34)), near(cy, i * rng.range(-34, 34)));
-      const size = pebbles.scale * rng.range(0.6, 1.3);
-      s.scale.set(size * (rng.next() < 0.5 ? -1 : 1), size);
-      s.rotation = rng.range(-0.5, 0.5);
-      layer.addChild(s);
+  const flat: Sprite[] = [];
+  const standing: Sprite[] = [];
+  for (const k of spec.kinds) {
+    const set = sheet.get(k.kind);
+    if (!set || !set.textures.length) continue;
+    const minX = k.area?.minX ?? MARGIN;
+    const maxX = k.area?.maxX ?? WORLD_SIZE - MARGIN;
+    const minY = k.area?.minY ?? MARGIN;
+    const maxY = k.area?.maxY ?? WORLD_SIZE - MARGIN;
+    const [sizeLo, sizeHi] = k.size ?? [0.75, 1.25];
+    const [spreadLo, spreadHi] = k.spread ?? [40, 120];
+    const scale = k.width / set.medianW;
+    const base = k.stance === "base";
+    // Clumps with bare floor between them, so the scatter never reads as a repeating pattern.
+    for (let left = k.count; left > 0; ) {
+      const cx = rng.range(minX, maxX);
+      const cy = rng.range(minY, maxY);
+      const n = Math.min(left, rng.int(1, k.clump ?? 1));
+      for (let i = 0; i < n; i++) {
+        const a = rng.range(0, Math.PI * 2);
+        const d = i === 0 ? 0 : rng.range(spreadLo, spreadHi);
+        const size = scale * rng.range(sizeLo, sizeHi);
+        const s = new Sprite(rng.pick(set.textures));
+        s.anchor.set(0.5, base ? 1 : 0.5);
+        s.position.set(clamp(cx + Math.cos(a) * d, minX, maxX), clamp(cy + Math.sin(a) * d, minY, maxY));
+        s.scale.set(size * (rng.next() < 0.5 ? -1 : 1), size);
+        if (k.rotate) s.rotation = rng.range(-k.rotate, k.rotate);
+        (base ? standing : flat).push(s);
+      }
+      left -= n;
     }
-    left -= n;
   }
-
-  // Tufts grow in loose clumps with bare lawn between them, so the scatter never reads as a repeating pattern.
-  const grown: Sprite[] = [];
-  for (let left = counts.tufts; left > 0; ) {
-    const cx = spot();
-    const cy = spot();
-    const n = Math.min(left, rng.int(1, 4));
-    for (let i = 0; i < n; i++) {
-      const a = rng.range(0, Math.PI * 2);
-      const d = i === 0 ? 0 : rng.range(46, 130);
-      const size = tufts.scale * rng.range(0.75, 1.25);
-      const s = new Sprite(rng.pick(tufts.textures));
-      s.anchor.set(0.5, 1);
-      s.position.set(near(cx, Math.cos(a) * d), near(cy, Math.sin(a) * d));
-      s.scale.set(size * (rng.next() < 0.5 ? -1 : 1), size);
-      grown.push(s);
-    }
-    left -= n;
-  }
-  // Tufts are drawn from the side, so one lower on the screen overlaps the one behind it.
-  grown.sort((a, b) => a.y - b.y);
-  for (const s of grown) layer.addChild(s);
+  // A standing decal lower on the screen overlaps the one behind it.
+  standing.sort((a, b) => a.y - b.y);
+  for (const s of flat) layer.addChild(s);
+  for (const s of standing) layer.addChild(s);
   return layer;
 }

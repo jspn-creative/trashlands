@@ -36,8 +36,8 @@ async function boot(): Promise<void> {
     autoDensity: true,
   });
   document.getElementById("app")!.appendChild(app.canvas);
-  // Proof build: ?decals=<sheet> picks another generated sheet, and ?decals=none draws the maps without decals.
-  if (import.meta.env.DEV) await loadGroundDecals(new URLSearchParams(location.search).get("decals") ?? "gptimage-2");
+  // Proof build: ?decals=<sheet> loads another generated sheet for every map, and ?decals=none draws the maps without decals.
+  if (import.meta.env.DEV) await loadGroundDecals(MAPS, new URLSearchParams(location.search).get("decals"));
 
   const save: SaveData = await loadSave();
   const sound = new Sound();

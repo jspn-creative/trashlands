@@ -210,7 +210,7 @@ export class Game {
     this.tuning = botTuning(opts.league);
 
     this.world.addChild(opts.map.buildGround(this.rng));
-    const decals = opts.map.groundDecals && buildGroundDecals(opts.seed, opts.map.groundDecals);
+    const decals = opts.map.groundDecals && buildGroundDecals(opts.map.id, opts.seed, opts.map.groundDecals);
     if (decals) this.world.addChild(decals);
     this.cleanup = new CleanupLayer(app.renderer, this.rng);
     this.world.addChild(this.cleanup.container);
