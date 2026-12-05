@@ -3,6 +3,7 @@ import { registerSW } from "virtual:pwa-register";
 import { ACHIEVEMENTS, newlyEarned } from "./game/achievements";
 import { BOT_COUNT, CLASSES, PLAYER_LIVES, STEP } from "./game/config";
 import { dailyChallenges, dailySeed, dayKey, prevDayKey } from "./game/daily";
+import { loadGroundDecals } from "./game/decals";
 import { Game, MatchResult } from "./game/game";
 import { Input } from "./game/input";
 import { applyPlacement, LEAGUES, MAX_LEAGUE, PROMOTE_AT } from "./game/league";
@@ -35,6 +36,8 @@ async function boot(): Promise<void> {
     autoDensity: true,
   });
   document.getElementById("app")!.appendChild(app.canvas);
+  // Proof build: ?decals=<sheet> picks another generated sheet, and ?decals=none draws the maps without decals.
+  if (import.meta.env.DEV) await loadGroundDecals(new URLSearchParams(location.search).get("decals") ?? "gptimage-2");
 
   const save: SaveData = await loadSave();
   const sound = new Sound();

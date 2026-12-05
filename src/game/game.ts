@@ -3,6 +3,7 @@ import { Blob } from "./blob";
 import { BotDriver, Persona } from "./bots";
 import { Camera } from "./camera";
 import { CleanupLayer } from "./cleanup";
+import { buildGroundDecals } from "./decals";
 import {
   BOT_COUNT,
   classForMass,
@@ -209,6 +210,8 @@ export class Game {
     this.tuning = botTuning(opts.league);
 
     this.world.addChild(opts.map.buildGround(this.rng));
+    const decals = opts.map.groundDecals && buildGroundDecals(opts.seed, opts.map.groundDecals);
+    if (decals) this.world.addChild(decals);
     this.cleanup = new CleanupLayer(app.renderer, this.rng);
     this.world.addChild(this.cleanup.container);
 
