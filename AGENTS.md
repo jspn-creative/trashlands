@@ -66,7 +66,7 @@ What the user said about the look of this game, in December 2026:
 - A grass sprite whose blades run from light green to dark green looks unnatural. Each blade keeps one tone.
 - A thing that lies on the floor, for example a rock, has a solid color. A see-through fill looks wrong where it crosses a dark spot.
 - Worn sandy spots in grass are liked. They are large and fade out slowly.
-- The edge of the Boardwalk planks is straight, as on a real boardwalk. Grass grows over it only in a few clumps of blades with rounded tips, and each clump is a cutout in the boards.
+- The edge of the Boardwalk planks is straight, as on a real boardwalk. The grass over it uses the user's own SVG shapes in `src/game/grassEdge.ts`: a strip stacked down the whole edge, and tufts at random places. Each shape is a cutout in the boards, and a dark green band behind the grass and the boards fills any gap between them.
 - A planet in a backdrop is a solid body, as in the concept that the user chose: no star shows through it, its surface looks like ground, and its color differs from space. Space lies behind it. Dust bands and small dots on a planet read as space and stars. The user liked the pale line and glow at the planet's edge, and the amount of parallax.
 - A reused picture or color keeps its first meaning for the user. Do not wrap the art of one thing around another thing.
 

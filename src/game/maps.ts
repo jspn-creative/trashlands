@@ -1,7 +1,8 @@
-import { Container, FillGradient, Graphics, Mesh, MeshGeometry, Sprite, Texture } from "pixi.js";
+import { Container, FillGradient, type FillInput, Graphics, Mesh, MeshGeometry, Sprite, Texture } from "pixi.js";
 import { BackdropLayer, backdropArt, backdropChoice } from "./backdrop";
 import { WORLD_SIZE } from "./config";
 import { GroundDecals } from "./decals";
+import { GRASS_LINE, GRASS_TUFTS, flattenPath, grassEdgeFit, mergeSpans, outsideSpans, rowSpans, spansToPolys } from "./grassEdge";
 import { GroundTextures } from "./groundTexture";
 import { Rng } from "./rng";
 
@@ -346,6 +347,13 @@ function boardwalkTuftDensity(x: number, y: number): number {
   return density * Math.max(0.25, Math.min(1, (SHORE.sandX - 260 - x) / 400));
 }
 
+/** The color stops of `softFade`: the color thins out over most of the radius. */
+const softStops = (r: number, g: number, b: number) => [
+  { offset: 0, color: `rgba(${r},${g},${b},1)` },
+  { offset: 0.3, color: `rgba(${r},${g},${b},0.75)` },
+  { offset: 0.65, color: `rgba(${r},${g},${b},0.3)` },
+  { offset: 1, color: `rgba(${r},${g},${b},0)` },
+];
 /** Like `fade`, but the color thins out over most of the radius, so a large patch has no visible core or rim. */
 const softFade = (r: number, g: number, b: number) =>
   new FillGradient({
@@ -354,13 +362,22 @@ const softFade = (r: number, g: number, b: number) =>
     innerRadius: 0,
     outerCenter: { x: 0.5, y: 0.5 },
     outerRadius: 0.5,
-    colorStops: [
-      { offset: 0, color: `rgba(${r},${g},${b},1)` },
-      { offset: 0.3, color: `rgba(${r},${g},${b},0.75)` },
-      { offset: 0.65, color: `rgba(${r},${g},${b},0.3)` },
-      { offset: 1, color: `rgba(${r},${g},${b},0)` },
-    ],
+    colorStops: softStops(r, g, b),
     textureSpace: "local",
+  });
+/** The same fade as `softFade`, laid in world space over one ellipse. A shape that is cut into pieces then still fades as one spot, where `softFade` would fade each piece on its own. */
+const softSpot = (rgb: [number, number, number], x: number, y: number, rx: number, ry: number) =>
+  new FillGradient({
+    type: "radial",
+    center: { x, y },
+    innerRadius: 0,
+    outerCenter: { x, y },
+    outerRadius: Math.max(rx, ry),
+    scale: Math.min(rx, ry) / Math.max(rx, ry),
+    rotation: ry > rx ? Math.PI / 2 : 0,
+    colorStops: softStops(...rgb),
+    textureSpace: "global",
+    textureSize: 64,
   });
 const BW_LUSH = fade(140, 160, 92);
 const BW_WORN = softFade(205, 190, 143);
@@ -394,8 +411,9 @@ function buildBoardwalk(rng: Rng, above?: Graphics): Graphics {
   const g = new Graphics();
   const top = above ?? g;
   const own = new Rng(5381);
-  // How far the grass may reach over the boards.
-  const reach = 60;
+  const fit = grassEdgeFit();
+  // How far the grass may reach over the boards. The widest tuft reaches 88 units of its drawing.
+  const reach = Math.max(60, fit.x + fit.scale * 88 + 12);
 
   // Fairground grass on the left, a touch more washed-out than the park. It runs a little under the boards.
   g.rect(-APRON, -APRON, plankX + reach + APRON, W + APRON * 2).fill(0xaeba7d);
@@ -447,52 +465,89 @@ function buildBoardwalk(rng: Rng, above?: Graphics): Graphics {
   // Sand under the right end of the boards and the beach. It sits above the grain, like everything to the right of the grass.
   top.rect(sandX - 20, -APRON, W - sandX + 20 + APRON, W + APRON * 2).fill(0xe3d29b);
 
-  // The left edge of the boards is straight, as on a real boardwalk. Here and there a clump of grass blades has grown over it. Each clump is cut out of the boards, so the real grass and its grain show through.
-  // `off[y]` is how far the grass reaches onto the wood at row y. A blade is a narrow triangle with a rounded tip that leans up a little.
-  const off = new Float32Array(W + 1);
-  const clumps: number[] = [];
+  // The left edge of the boards is straight, as on a real boardwalk. The user's grass strip runs down the whole edge, stacked, and the user's tufts grow over it at random places. Each shape is cut out of the boards, so the real grass and its grain show through.
+  // The clumps of blades that the strip replaced drew numbers from `own`. The same draws are kept, so the boards that follow keep their tones and grain.
   for (let y = own.range(0, 60); y < W; y += own.range(90, 230)) {
     const len = own.range(30, 80);
-    clumps.push(y - 12, y + len + 6);
     for (let by = y; by < y + len; by += own.range(5, 9)) {
-      const h = own.range(10, 32) * Math.sin((Math.PI * (by - y)) / len) ** 0.7;
-      const tip = by - own.range(3, 9);
-      const lo = Math.min(tip - 2, by - 3);
-      const hi = by + 3;
-      for (let r = Math.max(0, Math.floor(lo)); r <= Math.min(W, Math.ceil(hi)); r++) {
-        // A soft absolute value rounds the tip, so the blade has no sharp point.
-        const u = r < tip ? (tip - r) / (tip - lo) : (r - tip) / (hi - tip);
-        const t = Math.sqrt(u * u + 0.0225) - 0.15;
-        off[r] = Math.max(off[r], h * Math.max(0, 1 - t / 0.861));
-      }
+      own.next();
+      own.next();
     }
   }
-  // A short blur softens the joins between blades and where a blade meets the edge.
-  const raw = off.slice();
-  for (let r = 0; r <= W; r++) {
-    let sum = 0;
-    let n = 0;
-    for (let d = -1; d <= 1; d++) {
-      if (r + d < 0 || r + d > W) continue;
-      sum += raw[r + d];
-      n++;
-    }
-    off[r] = sum / n;
+  // Every shape is drawn at `fit.scale` of its drawing and moved `fit.x` onto the boards.
+  const scaled = (polys: number[][]) => polys.map((p) => p.map((v) => v * fit.scale));
+  const strip = scaled(flattenPath(GRASS_LINE));
+  // The strip repeats from row 57 to row 806 of the drawing. Its edge has the same place and slope at both rows, so the copies join with no step.
+  const stripTop = 57 * fit.scale;
+  const stripRepeat = 749 * fit.scale;
+  const tuftShapes = GRASS_TUFTS.map((d) => scaled(flattenPath(d)));
+  const tuftHeights = [188.2 * fit.scale, 180.2 * fit.scale];
+  const tufts: { shape: number[][]; y: number; h: number }[] = [];
+  const tuftRng = new Rng(7243);
+  for (let y = tuftRng.range(-60, 160); y < W; y += tuftRng.range(260, 560)) {
+    const k = tuftRng.int(0, tuftShapes.length - 1);
+    tufts.push({ shape: tuftShapes[k], y, h: tuftHeights[k] });
   }
-  const edge = (y: number) => plankX + off[Math.min(W, Math.max(0, Math.round(y)))];
-  /** The points of the left edge from `y0` down to `y1`, never less than `inset` onto the wood. Straight runs need only their ends. */
-  const cut = (y0: number, y1: number, inset = 0) => {
-    const at = (r: number) => plankX + Math.max(inset, off[r]);
-    const pts: number[] = [at(Math.round(y0)), y0];
-    for (let r = Math.ceil(y0); r < y1; r++) {
-      if (Math.max(inset, off[r - 1] ?? 0) !== Math.max(inset, off[r]) || Math.max(inset, off[r]) !== Math.max(inset, off[r + 1] ?? 0)) pts.push(at(r), r);
+  // The left side of a shape joins the field grass, so a span that starts there runs on to the left.
+  const place = (spans: number[]) => spans.map((x, i) => (i % 2 === 0 && x < 1 ? plankX - 60 : plankX + fit.x + x));
+  // The grass is sampled in thin rows, about one unit of the drawing tall, so small blades keep their shape at a small scale. `grass[r]` holds the spans of grass over the row from y = r * step to (r + 1) * step.
+  const rowsPerUnit = Math.max(1, Math.ceil(1 / fit.scale));
+  const step = 1 / rowsPerUnit;
+  const rows = W * rowsPerUnit;
+  const grass: number[][] = [];
+  for (let r = 0; r < rows; r++) {
+    const ym = (r + 0.5) * step;
+    const spans = place(rowSpans(strip, stripTop + (((ym % stripRepeat) + stripRepeat) % stripRepeat)));
+    for (const t of tufts) if (ym > t.y && ym < t.y + t.h) spans.push(...place(rowSpans(t.shape, ym - t.y)));
+    grass.push(mergeSpans(spans));
+  }
+  const grassAt = (y: number) => grass[Math.min(rows - 1, Math.max(0, Math.floor(y * rowsPerUnit)))];
+  // The point where the grass ends at row y.
+  const edge = (y: number) => {
+    const s = grassAt(y);
+    return Math.max(plankX, s.length ? s[s.length - 1] : plankX);
+  };
+  /** The farthest point of the grass on any row from `y0` to `y1`, so a line drawn across those rows starts clear of it. */
+  const edgeOver = (y0: number, y1: number) => {
+    let x = plankX;
+    for (let y = Math.min(y0, y1); y <= Math.max(y0, y1) + 1; y += step) x = Math.max(x, edge(y));
+    return x;
+  };
+  /** Fills a polygon on the boards, but not where the grass lies over them. */
+  const fillBoards = (poly: number[], fill: FillInput) => {
+    let y0 = Infinity;
+    let y1 = -Infinity;
+    for (let k = 1; k < poly.length; k += 2) {
+      y0 = Math.min(y0, poly[k]);
+      y1 = Math.max(y1, poly[k]);
     }
-    pts.push(at(Math.round(y1)), y1);
-    return pts;
+    const r0 = Math.max(0, Math.floor(y0 * rowsPerUnit));
+    const r1 = Math.min(rows, Math.ceil(y1 * rowsPerUnit));
+    for (const p of spansToPolys(r0, r1, step, (r) => {
+      const inside = rowSpans([poly], (r + 0.5) * step);
+      const out: number[] = [];
+      for (let k = 0; k < inside.length; k += 2) out.push(...outsideSpans(grass[r], inside[k], inside[k + 1]));
+      return out;
+    })) top.poly(p).fill(fill);
+  };
+  const rectOnBoards = (x0: number, y0: number, x1: number, y1: number, fill: FillInput) => fillBoards([x0, y0, x1, y0, x1, y1, x0, y1], fill);
+  /** An ellipse on the boards. One that may touch the grass is cut where the grass lies. A soft spot gives `soft`, its color, because its fade must then be laid in world space. */
+  const ellipseOnBoards = (x: number, y: number, rx: number, ry: number, fill: FillInput, soft?: [number, number, number]) => {
+    if (x - rx > plankX + reach) {
+      top.ellipse(x, y, rx, ry).fill(fill);
+      return;
+    }
+    if (soft) fill = { ...(fill as object), fill: softSpot(soft, x, y, rx, ry) };
+    const pts: number[] = [];
+    for (let k = 0; k < 64; k++) pts.push(x + Math.cos((k / 64) * Math.PI * 2) * rx, y + Math.sin((k / 64) * Math.PI * 2) * ry);
+    fillBoards(pts, fill);
   };
 
+  // Dark green under the edge of the boards, behind the grass and the planks. The grass shapes set where the grass and its grain end, and the dark green fills any gap between them and the boards.
+  for (const p of spansToPolys(0, rows, step, (r) => outsideSpans(grass[r], plankX - 50, plankX + 4))) top.poly(p).fill(0x64744a);
+
   // Boardwalk: weathered boards with gaps, grain, knots, and nail heads at their ends.
-  top.poly([...cut(0, W), sandX, W, sandX, 0]).fill(0xb08752);
+  rectOnBoards(plankX, 0, sandX, W, 0xb08752);
   const plankH = 90;
   for (let y = 0; y < W; y += plankH) {
     const shade = rng.next() < 0.3 ? 0xa47a46 : rng.next() < 0.5 ? 0xb98f59 : 0xac8250;
@@ -500,12 +555,12 @@ function buildBoardwalk(rng: Rng, above?: Graphics): Graphics {
     const board = tone(shade, own.range(-0.06, 0.06));
     const y0 = y + 4;
     const y1 = Math.min(W, y + plankH - 4);
-    top.poly([...cut(y0, y1, 4), sandX - 6, y1, sandX - 6, y0]).fill(board);
+    rectOnBoards(plankX + 4, y0, sandX - 6, y1, board);
     // Grain: long, slightly wavy lines along the board.
     const grain = tone(board, -0.16);
     for (let k = own.int(2, 4); k > 0; k--) {
       const gy = y + own.range(14, plankH - 14);
-      let gx = edge(gy) + own.range(10, 40);
+      let gx = edgeOver(gy - 6, gy + 6) + own.range(10, 40);
       const end = sandX - own.range(12, 60);
       top.moveTo(gx, gy);
       for (let wy = gy; gx < end; ) {
@@ -519,9 +574,9 @@ function buildBoardwalk(rng: Rng, above?: Graphics): Graphics {
       const kx = own.range(plankX + 60, sandX - 50);
       const ky = y + own.range(24, plankH - 24);
       const kr = own.range(4.5, 7.5);
-      top.ellipse(kx, ky, kr * 1.4, kr * 0.7).fill(tone(board, -0.12));
+      ellipseOnBoards(kx, ky, kr * 1.4, kr * 0.7, tone(board, -0.12));
     }
-    top.moveTo(edge(y), y).lineTo(sandX, y).stroke({ width: 5, color: 0x7d5a30, alpha: 0.8 });
+    top.moveTo(edgeOver(y - 3, y + 3), y).lineTo(sandX, y).stroke({ width: 5, color: 0x7d5a30, alpha: 0.8 });
     // Nail heads near both ends of the board, where it sits on a joist. A nail that the grass has covered stays hidden.
     for (const ny of [y + 20, y + plankH - 20]) {
       if (ny > W) continue;
@@ -533,22 +588,16 @@ function buildBoardwalk(rng: Rng, above?: Graphics): Graphics {
       const cy0 = y + rng.range(15, 70);
       const x1 = plankX + rng.range(130, sandX - plankX - 40);
       const cy1 = y + rng.range(15, 70);
-      top.moveTo(Math.max(x0, edge(cy0) + 10), cy0).lineTo(x1, cy1).stroke({ width: 2.5, color: 0x8a6537, alpha: 0.7 });
+      top.moveTo(Math.max(x0, edgeOver(cy0, cy1) + 10), cy0).lineTo(x1, cy1).stroke({ width: 2.5, color: 0x8a6537, alpha: 0.7 });
     }
     // Now and then a little sand in a gap between boards.
     if (y > 0 && own.next() < 0.3) {
-      top.ellipse(own.range(plankX + 50, sandX - 70), y, own.range(18, 46), own.range(4, 6)).fill({ fill: BW_SAND_VEIL, alpha: 0.6 });
+      ellipseOnBoards(own.range(plankX + 50, sandX - 70), y, own.range(18, 46), own.range(4, 6), { fill: BW_SAND_VEIL, alpha: 0.6 }, [234, 219, 168]);
     }
   }
   // Paler, worn paths where most feet land.
   for (let y = 30; y < W; y += own.range(90, 150)) {
-    top.ellipse(plankX + 100 + own.range(-30, 30), y, own.range(30, 50), own.range(70, 130)).fill({ fill: BW_PLANK_PALE, alpha: 0.45 });
-  }
-  // A thin line of soil where the blades lie over the wood.
-  for (let k = 0; k < clumps.length; k += 2) {
-    const pts: number[] = [];
-    for (let r = Math.max(0, Math.round(clumps[k])); r <= Math.min(W, Math.round(clumps[k + 1])); r += 1) pts.push(plankX + off[r] + 0.6, r);
-    top.poly(pts, false).stroke({ width: 1.8, color: 0x5f5a34, alpha: 0.4 });
+    ellipseOnBoards(plankX + 100 + own.range(-30, 30), y, own.range(30, 50), own.range(70, 130), { fill: BW_PLANK_PALE, alpha: 0.45 }, [204, 168, 118]);
   }
 
   // A thin veil of sand blown over the right end of the boards: feathered and uneven, and a little thicker in the gaps.

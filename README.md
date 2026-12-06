@@ -21,6 +21,7 @@ These parameters work only on the dev server. Add them to the address of the gam
 | `asphalt=<name>` | Loads another grain texture for the streets of Scrap City, which are `grit` (the default) and `concrete`. The value `none` draws the streets without a grain texture. Other maps ignore it. |
 | `decals=<name>` | Loads another sheet of small ground sprites. Junkyard Park has `decals` (the default, tufts as brush strokes), `tufts-flat`, and `tufts-outlined`. The value `none` draws the map without them. |
 | `backdrop=<name>` | Loads another far background on a map that has one. Junk Orbit shows a solid rocky planet in front of space by default. `flat` shows space with no planet, and `bands` shows an earlier planet made of colored bands. The value `none` draws space in code, with no picture and no planet. |
+| `edgeScale=<n>`, `edgeX=<n>` | Fit the grass that grows over the left edge of the Boardwalk planks. `edgeScale` sets the size of the grass shapes against their drawings, 0.35 by default. `edgeX` moves them right onto the boards by that many world units, or left with a negative number, -21 by default. Other maps ignore them. |
 
 Examples:
 
@@ -39,7 +40,7 @@ Each map ships with one look and, for some maps, other art that you can switch t
 | Map | Play it | Switches |
 |---|---|---|
 | Junkyard Park | `/?play=junkyard&zen=1` | Tufts: `decals=tufts-flat`, `decals=tufts-outlined`. Grass grain: `grass=speckle`, `grass=meadow`, `grass=soft-blades`. |
-| Boardwalk Dump | `/?play=boardwalk&zen=1` | None. |
+| Boardwalk Dump | `/?play=boardwalk&zen=1` | Grass over the plank edge: `edgeScale=<n>`, `edgeX=<n>`. |
 | The Deep End | `/?play=deepend&zen=1` | None. |
 | Junk Orbit | `/?play=junkorbit&zen=1` | Background: `backdrop=flat`, `backdrop=bands`, `backdrop=none`. |
 | Scrap City | `/?play=scrapcity&zen=1` | Sidewalk grain: `grass=grit`. Street grain: `asphalt=concrete`. |
