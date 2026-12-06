@@ -48,17 +48,17 @@ To view the options, open `/?map=scrapcity&seed=7&t=45`, and add `grass=<option 
 
 ### concrete
 
-File: `public/ground/scrapcity/concrete.webp`, from `.visuals/assets/textures/scrapcity/source/concrete.png`. Source: Seedream 5.5, with a prompt that describes weathered city concrete with fine aggregate speckle. Repeat: 600 world units. Strength: 0.6. The default on both surfaces. The user approved it in the stage 2 proof.
+File: `public/ground/scrapcity/concrete.webp`, from `.visuals/assets/textures/scrapcity/source/concrete.png`. Source: Seedream 5.5, with a prompt that describes weathered city concrete with fine aggregate speckle. Repeat: 600 world units. Strength: 0.6. The default on the sidewalks. The user approved it in the stage 2 proof.
 
 View: `/?map=scrapcity&seed=7&t=45`
 
 ### grit
 
-File: `public/ground/scrapcity/grit.webp`, from `.visuals/assets/textures/scrapcity/source/grit.png`. Source: Seedream 5.5, with a prompt that describes worn asphalt and concrete grit. Repeat: 600 world units. Strength: 0.6. Coarser and darker than `concrete`.
+File: `public/ground/scrapcity/grit.webp`, from `.visuals/assets/textures/scrapcity/source/grit.png`. Source: Seedream 5.5, with a prompt that describes worn asphalt and concrete grit. Repeat: 600 world units. Strength: 0.6. Coarser and darker than `concrete`. The default on the streets. The user approved that on 2026-12-06.
 
 User note: "I can't tell if I like `&grass=grit` better or not so ship them both I guess. Is it possible to apply the grass grid parameter just to the asphalt instead, maybe?"
 
-View on the streets only: `/?map=scrapcity&seed=7&t=45&asphalt=grit`
+View on the streets only: `/?map=scrapcity&seed=7&t=45`. View on the sidewalks too: add `&grass=grit`.
 
 ## Later idea
 

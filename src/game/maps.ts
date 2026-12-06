@@ -185,7 +185,7 @@ export const MAPS: MapSpec[] = [
         { kind: "drip", count: 90, width: 8, size: [0.7, 1.2], gap: 220, alpha: 0.4, density: scrapCityDensity(1, 0, 0) },
       ],
     },
-    // Both grains can go on either surface. The sidewalks and the streets each have their own, and the dev URL parameter `asphalt` switches the one on the streets.
+    // Both grains can go on either surface. The sidewalks use `concrete` and the streets use `grit`, which the user approved. The dev URL parameter `asphalt` switches the one on the streets.
     groundTexture: {
       default: "concrete",
       options: [
@@ -193,7 +193,7 @@ export const MAPS: MapSpec[] = [
         { name: "grit", tile: 600, strength: 0.6 },
       ],
       part: {
-        default: "concrete",
+        default: "grit",
         options: [
           { name: "concrete", tile: 600, strength: 0.6 },
           { name: "grit", tile: 600, strength: 0.6 },
