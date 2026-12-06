@@ -1,6 +1,6 @@
 # Review pages
 
-`assets/review-page.html` is one page that shows pictures to the user and collects an answer. This reference names its parts, so the user and an agent can refer to one part and mean the same thing. The page is at version 1 and is made to be changed. If a session shows a better way to review, change the template, raise the version in the label at its foot, and add a line to the history below.
+`assets/review-page.html` is one page that shows pictures to the user and collects an answer. This reference names its parts, so the user and an agent can refer to one part and mean the same thing. The page is at version 2 and is made to be changed. If a session shows a better way to review, change the template, raise the version in the label at its foot, and add a line to the history below.
 
 A page is not always the right tool. If the user wants to look at the running game, give the address and the port. Use a page when the user must compare pictures or rate them.
 
@@ -11,17 +11,18 @@ A page is not always the right tool. If the user wants to look at the running ga
 3. Write every image as one complete absolute path in a quoted string. The chat inlines only such paths.
 4. Send it with `awaitAnswer` if your next step needs the answer. Send it with `answerLater` if you can continue without the answer.
 
-The answer holds `decision` (the id of the chosen option, or null), `shown` (the id of the picture on screen at the time), `ratings`, and `notes`. The chat adds its own note field under the page. The user can send that note with an option or without one.
+The answer holds `decision` (the id of the chosen option, or null), `shown` (the id of the picture on screen at the time), `picks`, `ratings`, and `notes`. The chat adds its own note field under the page. The user can send that note with an option or without one.
 
 ## Parts
 
 - Viewer: the large picture of the current item. Its badge says "Real game" for a proof and "Concept, not the game" for a concept.
 - Size toggle: switches every picture between the sizes in `DATA.sizes`, for example desktop and phone.
-- Hold to compare: a button on the viewer that shows another picture while the user holds it, for example the game before the change. The user asked for this part on every review.
+- Hold to compare: a button on the viewer that shows another picture while the user holds it, for example the game before the change. The user asked for this part on every review. An item can carry its own picture for a hold, so one page can cover several maps.
+- Choose button: lets the user choose one item for each group of a grouping, for example one direction for each map. It shows only when `DATA.pick` is set.
 - Current item box: the name of the current item, the Previous and Next buttons, one short remark, the stars, and the picture note. It sits under the viewer, so the user rates a picture without a scroll. The left and right arrow keys also step through the items.
 - Stars: a rating from 1 to 5 for the current item. A second click on the same star clears it.
 - Picture note: a note on the current item.
-- Strip: one row of small pictures of every item. It shows the rating and a pencil mark on each item that has one.
+- Strip: one row of small pictures of every item. It shows a check mark on a chosen item, the rating, and a pencil mark on an item with a note.
 - Group toggle: orders the strip by one of the groupings in `DATA.groupings`, for example by model or by wording.
 - Things to know: short facts for the decision.
 - Decision list: the options. The user can leave all of them and answer in the note field.
@@ -38,4 +39,5 @@ The answer holds `decision` (the id of the chosen option, or null), `shown` (the
 
 ## History
 
-- v1, 2026-12-05: first version, built from three hand-written pages of the first session. Not yet used with the user. Ask for feedback on it after its first use.
+- v1, 2026-12-05: first version, built from three hand-written pages of the first session.
+- v2, 2026-12-05: a hold can have its own picture for each item, an item can be a proof or a concept on its own, and the Choose button picks one item for each group. First used for the concept round of four maps. Ask the user for feedback on it.

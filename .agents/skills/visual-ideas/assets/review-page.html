@@ -139,6 +139,7 @@
       <button class="oc-button" data-variant="outline" id="next" type="button">Next</button>
     </div>
     <p class="oc-muted" id="remark"></p>
+    <button class="oc-button" data-variant="outline" id="pick" type="button"></button>
     <div class="stars" id="stars"></div>
     <textarea class="oc-input" id="note" placeholder="A note on this picture (optional)"></textarea>
   </div>
@@ -150,7 +151,7 @@
     <p class="oc-muted">You can also write your own answer in the note field under this page and send that, with or without an option.</p>
   </div>
   <div class="send"><span class="oc-muted" id="summary"></span><button class="oc-button" id="send" type="button">Send</button></div>
-  <p class="label oc-muted">visual-ideas · review-page · v1</p>
+  <p class="label oc-muted">visual-ideas · review-page · v2</p>
 </div>
 <script>
 // Fill in DATA and leave the rest as it is. Write every image as one complete absolute path in a quoted string, because the chat inlines only such paths.
@@ -161,18 +162,20 @@ const DATA = {
   kind: "proof",
   // The sizes that every item has a picture for. One size hides the toggle.
   sizes: [{ id: "desktop", label: "Desktop" }, { id: "phone", label: "Phone" }],
-  // Pictures to hold up against the current item, for example the game before the change. A hold without a picture for the current size hides itself.
+  // Pictures to hold up against the current item, for example the game before the change. `images` holds one picture for every item. If items differ, for example several maps on one page, give each item its own picture under `holds: { <hold id>: { desktop: "..." } }`. A hold without a picture for the current item and size hides itself.
   holds: [
-    // { label: "Hold: before", badge: "The game before", tone: "info", images: { desktop: "/abs/path.jpg", phone: "/abs/path.jpg" } },
+    // { id: "before", label: "Hold: before", badge: "The game before", tone: "info", images: { desktop: "/abs/path.jpg", phone: "/abs/path.jpg" } },
   ],
   // Ways to group the items in the strip. Leave empty for one flat row.
   groupings: [
     // { id: "model", label: "By model" },
   ],
-  // The candidates. `groups` gives the group name of the item under each grouping id. `remark` is one short sentence of fact, not a verdict on taste.
+  // The candidates. `groups` gives the group name of the item under each grouping id. `remark` is one short sentence of fact, not a verdict on taste. An item can set its own `kind`. An item without a picture for a size shows its first size.
   items: [
     // { id: "a", name: "Fine lawn", groups: { model: "Seedream 5.5" }, images: { desktop: "/abs/path.jpg", phone: "/abs/path.jpg" }, thumb: "/abs/path.jpg", remark: "" },
   ],
+  // Lets the user choose one item for each group of a grouping, for example one direction for each map. Set to null for no such choice.
+  pick: null, // { grouping: "map", label: "Choose this for" }
   // Show stars and a note for each picture.
   rate: true,
   // What a rating is for, shown next to the stars.
@@ -186,7 +189,9 @@ const DATA = {
 };
 
 const $ = (id) => document.getElementById(id);
-const state = { item: 0, size: DATA.sizes[0].id, grouping: DATA.groupings[0]?.id ?? null, decision: null, ratings: {}, notes: {} };
+const state = { item: 0, size: DATA.sizes[0].id, grouping: DATA.groupings[0]?.id ?? null, decision: null, ratings: {}, notes: {}, picks: {} };
+const picture = (images) => images?.[state.size];
+const pickGroup = (it) => it.groups?.[DATA.pick?.grouping] ?? "";
 const current = () => DATA.items[state.item];
 const order = () => {
   if (!state.grouping) return DATA.items.map((_, i) => i);
@@ -210,10 +215,12 @@ const syncGroupings = segmented($("groupings"), DATA.groupings, () => state.grou
 
 function showCurrent() {
   const it = current();
-  $("big").src = it.images[state.size];
-  $("badge").dataset.tone = DATA.kind === "proof" ? "success" : "warning";
-  $("badge").textContent = (DATA.kind === "proof" ? "Real game: " : "Concept, not the game: ") + it.name;
+  const proof = (it.kind ?? DATA.kind) === "proof";
+  $("big").src = picture(it.images) ?? it.images[DATA.sizes[0].id];
+  $("badge").dataset.tone = proof ? "success" : "warning";
+  $("badge").textContent = (proof ? "Real game: " : "Concept, not the game: ") + it.name;
 }
+const holdPicture = (h) => picture(current().holds?.[h.id]) ?? picture(h.images);
 
 for (const h of DATA.holds) {
   const b = document.createElement("button");
@@ -223,7 +230,7 @@ for (const h of DATA.holds) {
   b.textContent = h.label;
   b.addEventListener("pointerdown", (e) => {
     e.preventDefault();
-    $("big").src = h.images[state.size];
+    $("big").src = holdPicture(h);
     $("badge").dataset.tone = h.tone ?? "info";
     $("badge").textContent = h.badge;
   });
@@ -245,6 +252,11 @@ for (let n = 1; n <= 5; n++) {
   $("stars").append(b);
 }
 $("stars").append(document.createElement("span"));
+$("pick").addEventListener("click", () => {
+  const it = current();
+  state.picks[pickGroup(it)] = state.picks[pickGroup(it)] === it.id ? undefined : it.id;
+  draw();
+});
 $("note").addEventListener("input", () => { state.notes[current().id] = $("note").value.trim() || undefined; drawStrip(); drawSummary(); });
 
 function step(by) {
@@ -292,7 +304,7 @@ function drawStrip() {
       const cap = document.createElement("small");
       cap.textContent = it.name;
       b.append(im, cap);
-      const mark = (state.ratings[it.id] ? "★" + state.ratings[it.id] : "") + (state.notes[it.id] ? " ✎" : "");
+      const mark = (state.picks[pickGroup(it)] === it.id ? "✓ " : "") + (state.ratings[it.id] ? "★" + state.ratings[it.id] : "") + (state.notes[it.id] ? " ✎" : "");
       if (mark) {
         const m = document.createElement("span");
         m.className = "mark";
@@ -314,7 +326,9 @@ function drawSummary() {
   const rated = Object.keys(clean(state.ratings)).length;
   const noted = Object.keys(clean(state.notes)).length;
   const parts = [d ? d.label : "No option chosen"];
-  if (DATA.items.length > 1) parts.push("showing: " + current().name);
+  const picked = Object.entries(clean(state.picks)).map(([g, id]) => (g ? g + ": " : "") + DATA.items.find((it) => it.id === id).name);
+  if (picked.length) parts.push("chosen: " + picked.join(", "));
+  else if (DATA.items.length > 1) parts.push("showing: " + current().name);
   if (rated) parts.push(rated + " rated");
   if (noted) parts.push(noted + " with a note");
   $("summary").textContent = parts.join(". ") + ".";
@@ -325,7 +339,13 @@ function draw() {
   syncSizes();
   syncGroupings();
   $("viewer").dataset.size = state.size;
-  [...$("holds").children].forEach((b, i) => (b.hidden = !DATA.holds[i].images[state.size]));
+  [...$("holds").children].forEach((b, i) => (b.hidden = !holdPicture(DATA.holds[i])));
+  $("pick").hidden = !DATA.pick;
+  if (DATA.pick) {
+    const chosen = state.picks[pickGroup(it)] === it.id;
+    $("pick").textContent = (chosen ? "✓ Chosen for " : DATA.pick.label + " ") + (pickGroup(it) || "this round");
+    $("pick").dataset.variant = chosen ? "" : "outline";
+  }
   showCurrent();
   $("name").textContent = it.name;
   $("remark").textContent = it.remark ?? "";
@@ -367,7 +387,7 @@ for (const d of DATA.decisions) {
 }
 
 $("send").addEventListener("click", async () => {
-  const data = { decision: state.decision, shown: current().id, ratings: clean(state.ratings), notes: clean(state.notes) };
+  const data = { decision: state.decision, shown: current().id, picks: clean(state.picks), ratings: clean(state.ratings), notes: clean(state.notes) };
   const words = [$("summary").textContent];
   const stars = Object.entries(data.ratings).map(([k, v]) => k + " " + v).join(", ");
   if (stars) words.push("Stars: " + stars + ".");
@@ -380,6 +400,7 @@ const given = window.openchamber?.answer;
 if (given) {
   Object.assign(state.ratings, given.ratings ?? {});
   Object.assign(state.notes, given.notes ?? {});
+  Object.assign(state.picks, given.picks ?? {});
   state.decision = given.decision ?? null;
   const i = DATA.items.findIndex((it) => it.id === given.shown);
   if (i >= 0) state.item = i;

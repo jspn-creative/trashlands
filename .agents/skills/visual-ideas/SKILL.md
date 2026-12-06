@@ -64,6 +64,9 @@ Measure the frame cost only when a change gives a reason to expect a serious cos
 - Open another address of the same server, for example `/favicon.svg`, between two captures to force a fresh load. The panel refuses `about:blank`.
 - An edit by another agent reloads the page. Capture again if a frame looks wrong.
 - An edit endpoint needs the screenshot at a public address, so the upload sends a picture of the game off the machine.
+- Choose a capture frame that shows every kind of ground on the map. One seed and time can show only a part of a map, and a tuning pass then misses the rest.
+- In December 2026, a fal tool reply was JSON followed by a line of text, so `JSON.parse` on the whole reply failed. Cut the reply at its last closing brace first. If you lose the job handles, find the jobs in the request history. Do not submit them again.
+- In December 2026, the fal upload reply named no step to confirm the upload. A GET request on the public address of the file confirms it.
 
 ## Review pages
 
