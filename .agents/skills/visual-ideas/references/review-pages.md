@@ -42,6 +42,7 @@ The answer holds `decision` (the id of the chosen option, or null), `shown` (the
 - 2026-12-06: on version 4, every picture showed two hold buttons, also where the picture had nothing to compare with, and the Approve button showed on pictures that had none. The user pressed buttons that did nothing. The cause was the `hidden` attribute, which the chat's button style overrides. Version 5 fixes it.
 - 2026-12-06: a fact with the label "Open question" that asks nothing annoyed the user: "That is not a question." Ask the question, or state the fact with no label.
 - 2026-12-06: the user wants to play a proof, not only look at a held frame. Give an address that starts a live match.
+- 2026-12-06: five review pages were open at one time, after two larger rounds on the same day. The user: "Frankly, I just want to get this done and stop reviewing stuff", and handed the judgment for one item to the agent. Reviews cost the user effort. Put the items of one round on one page, keep the count of open pages low, and when a round only applies changes that the user already described, say that the user can hand the judgment to you.
 - 2026-12-05: on a page for four maps, the user rated 25 pictures and wrote 13 picture notes in one pass. The stars and the picture notes carried more of the answer than the Choose button did.
 
 ## History
