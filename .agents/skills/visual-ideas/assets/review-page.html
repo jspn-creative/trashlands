@@ -11,6 +11,8 @@
   & p { margin: 0; font-size: .9rem; }
   & h3 { margin: 0 0 .4rem; font-size: 1rem; }
   & ul { margin: .2rem 0 0; padding-left: 1.1rem; font-size: .9rem; }
+  /* The chat's own button classes set `display`, which beats the `hidden` attribute. Without this rule, a hidden button stays on the page. */
+  & [hidden] { display: none !important; }
 }
 .bar {
   display: flex;
@@ -159,7 +161,7 @@
     <p class="oc-muted">You can also write your own answer in the note field under this page and send that, with or without an option.</p>
   </div>
   <div class="send"><span class="oc-muted" id="summary"></span><button class="oc-button" id="send" type="button">Send</button></div>
-  <p class="label oc-muted">Template: visual-ideas · review-page · v4</p>
+  <p class="label oc-muted">Template: visual-ideas · review-page · v5</p>
 </div>
 <script>
 // Fill in DATA and leave the rest as it is. Write every image as one complete absolute path in a quoted string, because the chat inlines only such paths.

@@ -1,6 +1,6 @@
 # Review pages
 
-`assets/review-page.html` is one page that shows pictures to the user and collects an answer. This reference names its parts, so the user and an agent can refer to one part and mean the same thing. The page is at version 4 and is made to be changed. If a session shows a better way to review, change the template, raise the version in the label at its foot, and add a line to the history below.
+`assets/review-page.html` is one page that shows pictures to the user and collects an answer. This reference names its parts, so the user and an agent can refer to one part and mean the same thing. The page is at version 5 and is made to be changed. If a session shows a better way to review, change the template, raise the version in the label at its foot, and add a line to the history below.
 
 A page is not always the right tool. If the user wants to look at the running game, give the address and the port. Use a page when the user must compare pictures or rate them.
 
@@ -9,7 +9,8 @@ A page is not always the right tool. If the user wants to look at the running ga
 1. Copy the whole file into the `html` value of the render tool.
 2. Write the intro as plain text in the `<p id="intro">` element, and fill in the `DATA` object at the top of the script. Leave the rest as it is.
 3. Write every image as one complete absolute path in a quoted string. The chat inlines only such paths.
-4. Send it with `awaitAnswer` if your next step needs the answer. Send it with `answerLater` if you can continue without the answer.
+4. Test the page in a browser before you send it. The chat adds its own styles for `.oc-button`, `.oc-option`, and `.oc-box`, so give the test copy a stand-in for them, at least `.oc-button { display: inline-flex }`. A test copy with no such styles hid a fault in version 4.
+5. Send it with `awaitAnswer` if your next step needs the answer. Send it with `answerLater` if you can continue without the answer.
 
 The answer holds `decision` (the id of the chosen option, or null), `shown` (the id of the picture on screen at the time), `picks`, `ratings`, and `notes`. The chat adds its own note field under the page. The user can send that note with an option or without one.
 
@@ -38,6 +39,9 @@ The answer holds `decision` (the id of the chosen option, or null), `shown` (the
 - 2026-12-05: engine terms on a card, for example "1 extra quad", mean nothing to the user.
 - 2026-12-05: an option with a condition in its detail ("a map without a choice waits") made the user explain themselves in a note, because no option fit. The user's ratings and notes are choices too. Write an option as one action, and treat the notes as the answer when no option is chosen.
 - 2026-12-05: the badge on the viewer was not readable over most pictures. Version 3 gives it a solid background.
+- 2026-12-06: on version 4, every picture showed two hold buttons, also where the picture had nothing to compare with, and the Approve button showed on pictures that had none. The user pressed buttons that did nothing. The cause was the `hidden` attribute, which the chat's button style overrides. Version 5 fixes it.
+- 2026-12-06: a fact with the label "Open question" that asks nothing annoyed the user: "That is not a question." Ask the question, or state the fact with no label.
+- 2026-12-06: the user wants to play a proof, not only look at a held frame. Give an address that starts a live match.
 - 2026-12-05: on a page for four maps, the user rated 25 pictures and wrote 13 picture notes in one pass. The stars and the picture notes carried more of the answer than the Choose button did.
 
 ## History
@@ -46,3 +50,4 @@ The answer holds `decision` (the id of the chosen option, or null), `shown` (the
 - v2, 2026-12-05: a hold can have its own picture for each item, an item can be a proof or a concept on its own, and the Choose button picks one item for each group. First used for the concept round of four maps. The user used it without a complaint about the scroll.
 - v3, 2026-12-05: a solid background behind the badge, and guidance on the wording of options.
 - v4, 2026-12-05: the user did not notice the template label, and the page was gone after the answer. The label is larger and starts with "Template:", and the reply names the template too. The intro is plain text in the page, so a page sent with `answerLater` carries its question. The Choose button can carry other labels, and an item can leave it out.
+- v5, 2026-12-06: a hidden button stays hidden in the chat. Before this, the chat's button style showed every hold button and the Choose button on every picture.
