@@ -58,8 +58,9 @@ export const MAPS: MapSpec[] = [
     groundDecals: {
       sheet: "decals",
       kinds: [
-        { kind: "pebble", count: 600, width: 17, size: [0.6, 1.3], clump: 2, spread: [10, 34], rotate: 0.5 },
-        { kind: "tuft", count: 1000, width: 37, stance: "base", gap: 130, density: junkyardTuftDensity },
+        // Small on purpose: a pebble near the size of trash reads as something to eat.
+        { kind: "pebble", count: 600, width: 3.4, size: [0.6, 1.3], clump: 2, spread: [10, 34], rotate: 0.5 },
+        { kind: "tuft", count: 1000, width: 22, stance: "base", gap: 130, density: junkyardTuftDensity },
       ],
     },
     // Grain options that the user rated 4 or better. .planning/ground-variations.md lists where each one came from.
