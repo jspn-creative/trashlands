@@ -1,34 +1,25 @@
 # Image prompting
 
-Use this guidance for every image that you generate for Trashlands. It serves two goals. A concept must look like something that the game can draw. An asset must load into the game and work there.
+Use this guidance for every image that you generate for a project. It serves two goals. A concept must look like something that the project can draw. An asset must load into the project and work there.
 
-This guidance is in beta. It records what the models did on the dates in the Learnings section, and models change. Treat each finding as an expectation, not as a rule. If you suspect that a model does better now, test it, and update this file with the result. Update the Learnings section after each round.
+This guidance is in beta. It records what the models did on the dates in the Learnings section, and models change. Treat each finding as an expectation, not as a rule. If you suspect that a model does better now, test it, and update this file with the result.
+
+This file holds what is true in any project. The style, the camera, and the palettes of one project belong in that project's agent instructions. The findings below come from a top-down 2D game, and the examples show its colors.
 
 ## Shared rules
 
-- Name the camera: straight top-down orthographic view, no perspective, no tilt, no horizon.
-- Ask for flat lighting from above, with no cast shadows that change direction across the frame. The engine draws shadows as offset or blurred sprites, not as scene lighting.
-- Name a limited palette and a clear outline style. The engine reproduces flat fills, gradients, and textures well, but not painterly detail at every scale.
-- Ask for a readable silhouette at small size, because the camera zooms out as a blob grows.
-- Exclude depth of field, lens blur, volumetric light, reflections, and photoreal materials. These need custom shaders or do not exist in the engine today.
-- End a prompt for an object, a sprite sheet, or a scene concept with the style block below, word for word, and then the palette of the map. Images from separate calls then look like one game. Leave the style block out of a prompt for a surface texture, because the block describes objects and outlines. In December 2026, three models drew rows of small objects when a texture prompt had the block.
-
-```text
-Style: 2D top-down browser game. Straight overhead orthographic view, no perspective, no tilt, no horizon. Flat color fills. Every object has an outline in a darker shade of its own fill color, never black. Flat lighting from above, with one soft pale highlight toward the upper left of each object. Muted ground colors, brighter objects. Low detail that reads well at small size. No depth of field, no lens blur, no volumetric light, no reflections, no photoreal materials.
-```
-
-The block states what `trash.ts` and `blob.ts` draw on every map. The palettes come from `maps.ts`:
-
-- `junkyard`: grass `#b5c078` and `#a9b56c`, dirt `#c2b284`, tufts `#8ba14f`, wall `#6b4c26`.
-- `boardwalk`: grass `#aeba7d`, planks `#b08752`, sand `#e3d29b`, ocean `#4f93c4`, foam `#f4fbff`.
-- `deepend`: water `#6592a0`, light bands `#8fc0c9`, deep pockets `#46707e`, kelp `#3f7a52`, coral `#d97a6a`.
-- `junkorbit`: space `#0b0e1c`, nebula `#3a2a5c` and `#1f3a52`, debris `#4a5568`, stars `#dce8ff`, wall `#5fe0e8`.
-- `scrapcity`: sidewalk `#8a8a86` and `#9c9c94`, asphalt `#4a4a48`, lane lines `#e8d24a`, grime `#2f2a24`.
+- Name the camera of the project in the prompt, for example "straight top-down orthographic view, no perspective, no tilt, no horizon".
+- Ask for lighting that the engine can draw. A 2D engine draws a shadow as an offset or blurred sprite, not as scene lighting, so ask for flat lighting with no cast shadows.
+- Name a limited palette and a clear outline style. Give each color as a hex value.
+- Ask for a shape that reads at the smallest size that the project shows it at.
+- Exclude effects that the engine does not draw, for example depth of field, lens blur, volumetric light, reflections, and photoreal materials.
+- Write one style block for the project: a short paragraph that states how the project draws its objects. End a prompt for an object, a sprite sheet, or a scene concept with that block, word for word, and then the palette. Images from separate calls then look like one project. Keep the block and the palettes in the project's agent instructions. If the project has no block, write one from its drawing code and add it there.
+- Leave the style block out of a prompt for a surface texture, because the block describes objects and outlines. In December 2026, three models drew rows of small objects when a texture prompt had the block.
 
 ## Scene concepts
 
 - Ask for an in-game screenshot of a 2D browser game, not concept art, an illustration, or a poster.
-- Pass a current screenshot from `.visuals/before/` as a reference, and ask the model to keep the layout, the HUD position, and the blob shapes.
+- Pass a current screenshot as a reference, and ask the model to keep the layout, the interface, and the characters. Write "keep the ground and add on top" when the change adds detail, because "replace" made models delete what was there.
 
 ## Textures
 
@@ -49,24 +40,16 @@ The block states what `trash.ts` and `blob.ts` draw on every map. The palettes c
 - If the user approved a concept, every prompt in the round has that concept as its target. Pass the concept as a reference image where the endpoint accepts one. The prompts differ in wording, order, or structure, and in the model. The spread then shows which wording each model follows best.
 - If no concept is approved, or the user calls the approval tentative, the user wants to see different versions. Then the prompts can describe different looks.
 - If you cannot tell which case holds, ask the user.
-- Give each wording a short name and keep the exact prompt, so a rating can go back to its prompt. `.visuals/ratings/` holds the ratings of earlier rounds.
-
-## What this user likes
-
-These notes come from the user's ratings and comments. They are a starting point, not a limit on what you show.
-
-- 2026-12-05: for a grass texture the user chose the faintest grain of nine and rated a texture with visible blade marks 2 of 5.
-- 2026-12-05: the user chose a concept from `bytedance/seedream/v5.5/edit` over the same prompt on two other models, and rated Seedream textures highest on average.
-- 2026-12-05: ground detail stays quieter than trash and blobs. Small sprites keep a distance from each other.
+- Give each wording a short name and keep the exact prompt, so a rating can go back to its prompt. Save the ratings of a round in the project's folder for unapproved work.
 
 ## Sprites
 
-- Ask for one object, centered, with no shadow baked in. The game draws its own shadow, `#1c150d` at 16 to 20 percent opacity.
+- Ask for one object, centered, with no shadow baked in, when the project draws its own shadows.
 - Prefer an endpoint that outputs a transparent background, because removal of a colored background leaves a colored fringe. If no such endpoint is available, ask for a flat background color far from the colors of the object, remove it, and look at the edges.
 
 ## Example prompts
 
-Each example is the part that you write for one image. `<style block>` stands for the full block above.
+Each example is the part that you write for one image. `<style block>` stands for the style block of the project. The colors are those of a park lawn in the first project.
 
 ```text
 A flat repeating surface pattern for a 2D game engine, used as a tiling ground texture under other sprites. The whole square is one continuous lawn surface seen from straight above: thousands of tiny flat grass blade marks in two close greens, #a9b56c marks on a #b5c078 base, with a few slightly darker #9eab63 marks. Uniform density everywhere. The left edge continues into the right edge, and the top edge continues into the bottom edge. Low contrast, flat colors, no outlines, no separate objects, no tufts, no stones, no flowers, no dirt, no shadows, no lighting, no gradient, no vignette, no border, no text.
@@ -82,7 +65,7 @@ Edit the attached in-game screenshot. Keep the camera, the layout, the HUD, the 
 
 ## Learnings
 
-Record each finding as one line: the fal endpoint, the image size, the problem that the image showed, the prompt change that fixed it, and the date. A learning holds only for the model that produced it. Start the line with `Does not tile:` for an endpoint that returns a texture with a seam, and with `Tiles:` for one that does not.
+Record each finding about a model or a prompt as one line: the fal endpoint, the image size, the problem that the image showed, the prompt change that fixed it, and the date. A learning holds only for the model that produced it. Start the line with `Does not tile:` for an endpoint that returns a texture with a seam, and with `Tiles:` for one that does not.
 
 - All three edit endpoints below, 2026-12-05: a prompt for a ground "texture" came back as separate small objects (tufts, pebbles, clover) on a flat ground, not as a continuous surface. Those prompts had the style block, which describes objects. The texture findings from the same date, further down, show the wording that gave a surface.
 - `google/nano-banana-2.1/edit`, 2K, 2612 x 1632 from a 2880 x 1800 screenshot, 2026-12-05: "Replace the blurred flat ground" removed the soft color patches of the ground in 2 of 4 images. Untested fix: write "keep the ground color patches and add detail on top".
@@ -91,7 +74,7 @@ Record each finding as one line: the fal endpoint, the image size, the problem t
 - `bytedance/seedream/v5.5/edit`, `auto_2K`, 2560 x 1600, 2026-12-05: kept the layout, the HUD, and the ground color patches, and drew pebbles with the darker outline of the style block. Closest match to the game of the three endpoints on the same prompt.
 - `openai/gpt-image-2.6/flare/edit`, `auto`, 2880 x 1792, `quality: high`, 2026-12-05: kept the layout exactly, but spaced the tufts and pebbles evenly and flattened the ground to one color, so the result reads as a repeating wallpaper. Untested fix: ask for "uneven clusters with empty areas between them".
 - Sprite sheet prompt, all three edit endpoints, 2026-12-05: "8 different small grass tufts and 6 different small pebbles. Each one is a separate object, placed in a loose grid with wide empty gaps, and no two objects touch or overlap" gave sheets that a script can cut into separate sprites, in 6 of 6 images. Give the count of each object and the fill color of each object in the prompt.
-- `openai/gpt-image-2.6/flare/edit`, 1024 x 1024, `background: "transparent"`, `quality: high`, 2026-12-05: real alpha, exact counts, solid fills with a darker outline. Best sheets of the three endpoints, and the ones that the Junkyard proof loads.
+- `openai/gpt-image-2.6/flare/edit`, 1024 x 1024, `background: "transparent"`, `quality: high`, 2026-12-05: real alpha, exact counts, solid fills with a darker outline. Best sheets of the three endpoints.
 - `bytedance/seedream/v5.5/edit`, `square_hd`, `background: "transparent"`, 2026-12-05: real alpha at 2048 x 2048 and exact counts, but thin curved blades that turn soft when the sprite is drawn about 40 px wide. Untested fix: ask for "thick blades, at most 5 per tuft".
 - `google/nano-banana-2.1/edit`, 1K, 1:1, 2026-12-05: has no transparent output, so the prompt asks for a flat magenta `#ff00ff` background and a script removes it. The model drew the tufts as outlines with no fill, and drew 15 or 16 objects, not 14. Use this endpoint for concepts, not for sprites.
 - A tuft drawn from the side with its blades up reads correctly in the top-down game. Anchor the sprite at its bottom center and sort the tufts by `y`.

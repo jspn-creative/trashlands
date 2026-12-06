@@ -1,0 +1,59 @@
+# Trashlands
+
+Trashlands is a top-down browser game. The player rolls a blob through a map, eats trash, and grows. It uses Pixi.js v8, Vite, and TypeScript. `npm run dev` starts the dev server, and `npm run typecheck` is the static check.
+
+## Show a visual change as a before and an after
+
+When the user wonders whether something will look better, show them. The dev server can draw the same frame twice, so a before picture and an after picture differ only in the change.
+
+1. Open `/?map=<id>&seed=<n>&t=<seconds>` on the dev server, for example `/?map=junkyard&seed=7&t=45`. The page skips the menus, plays that many seconds of a seeded match with a bot as the player, and then holds still.
+2. Wait for `html[data-capture="ready"]`, then take the screenshot. Take one at desktop size and one at phone size.
+3. Make the change, open the same address, and take the same screenshots.
+4. Show both to the user, or give them the address so they can look in their own browser.
+
+`README.md` lists every dev URL parameter. These facts keep the two frames comparable:
+
+- One seed always plays the same match. A visual change must not draw numbers from the match's `Rng`, or the match changes and the frames no longer line up. Give a visual layer its own `Rng`, as `src/game/decals.ts` does.
+- Choose a seed and a time that show every kind of ground on the map. On Boardwalk Dump, `seed=7&t=45` shows only grass, and `seed=9&t=30` shows grass, planks, and sand.
+- To compare candidate art in the real game, give the change a URL switch. `decals=<name>` and `grass=<name>` exist, and the value `none` turns that art off.
+- `bench=<frames>` shows the time for one frame. Use it when a change gives a reason to expect a serious cost, for example a filter over the whole screen or thousands of new sprites. Take 3 readings before and 3 after, and compare the lowest averages.
+- Keep screenshots, concept pictures, and art that the user did not approve yet in `.visuals/`, which git ignores.
+
+## Where the visuals live
+
+- `src/game/maps.ts` holds the maps. Each map has a `buildGround` function that draws its ground with Pixi `Graphics`, and optional `groundDecals` and `groundTexture` entries.
+- `src/game/decals.ts` scatters small sprites from a sheet over the ground. `src/game/groundTexture.ts` repeats a grain texture over the ground. `src/game/groundArt.ts` loads the files for both.
+- Approved ground art ships in `public/ground/<map id>/`. In dev, art that is not approved yet loads from `.visuals/assets/decals/<map id>/` and `.visuals/assets/textures/<map id>/`.
+- `src/game/trash.ts` and `src/game/blob.ts` draw the trash and the blobs. Trash is baked to textures and drawn as sprites.
+- `.planning/ground-variations.md` lists the grain textures of Junkyard Park. `.planning/concepts/` holds earlier art direction.
+
+## Art style
+
+Use this style block, word for word, in a prompt for a generated object, sprite sheet, or scene concept. It states what `trash.ts` and `blob.ts` draw on every map.
+
+```text
+Style: 2D top-down browser game. Straight overhead orthographic view, no perspective, no tilt, no horizon. Flat color fills. Every object has an outline in a darker shade of its own fill color, never black. Flat lighting from above, with one soft pale highlight toward the upper left of each object. Muted ground colors, brighter objects. Low detail that reads well at small size. No depth of field, no lens blur, no volumetric light, no reflections, no photoreal materials.
+```
+
+The palettes come from `maps.ts`:
+
+- `junkyard`: grass `#b5c078` and `#a9b56c`, dirt `#c2b284`, tufts `#8ba14f`, wall `#6b4c26`.
+- `boardwalk`: grass `#aeba7d`, planks `#b08752`, sand `#e3d29b`, ocean `#4f93c4`, foam `#f4fbff`.
+- `deepend`: water `#6592a0`, light bands `#8fc0c9`, deep pockets `#46707e`, kelp `#3f7a52`, coral `#d97a6a`.
+- `junkorbit`: space `#0b0e1c`, nebula `#3a2a5c` and `#1f3a52`, debris `#4a5568`, stars `#dce8ff`, wall `#5fe0e8`.
+- `scrapcity`: sidewalk `#8a8a86` and `#9c9c94`, asphalt `#4a4a48`, lane lines `#e8d24a`, alley grime `#2f2a24`.
+
+The game draws its own shadow under an object, `#1c150d` at 16 to 20 percent opacity, so a generated sprite has no shadow.
+
+What the user said about the look of this game, in December 2026:
+
+- Ground detail stays quieter than trash and blobs. A ground sprite that is near the size of trash, or drawn as boldly, reads as something to eat. The pebbles of Junkyard Park went to 20 percent of their first size and the tufts to 60 percent for that reason.
+- Small ground sprites keep a distance from each other. The `gap` setting in `decals.ts` does that.
+- A grain texture on grass is faint. The user chose the faintest of nine.
+- A grass texture does not show on dirt. The map draws dirt above the texture.
+- A texture that already shows tufts is not used together with tuft sprites.
+- The grime layer that used to dim every map is gone on the user's request. The flowers that grow where trash was eaten stay.
+
+## Skills
+
+`.agents/skills/visual-ideas` is a workflow for visual improvements. It is written for any project. Put a fact about this game in this file, and put a finding that holds in any project in the skill.
