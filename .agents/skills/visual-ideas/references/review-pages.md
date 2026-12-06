@@ -1,0 +1,41 @@
+# Review pages
+
+`assets/review-page.html` is one page that shows pictures to the user and collects an answer. This reference names its parts, so the user and an agent can refer to one part and mean the same thing. The page is at version 1 and is made to be changed. If a session shows a better way to review, change the template, raise the version in the label at its foot, and add a line to the history below.
+
+A page is not always the right tool. If the user wants to look at the running game, give the address and the port. Use a page when the user must compare pictures or rate them.
+
+## How to use it
+
+1. Copy the whole file into the `html` value of the render tool.
+2. Fill in the `DATA` object at the top of the script. Leave the rest as it is.
+3. Write every image as one complete absolute path in a quoted string. The chat inlines only such paths.
+4. Send it with `awaitAnswer` if your next step needs the answer. Send it with `answerLater` if you can continue without the answer.
+
+The answer holds `decision` (the id of the chosen option, or null), `shown` (the id of the picture on screen at the time), `ratings`, and `notes`. The chat adds its own note field under the page. The user can send that note with an option or without one.
+
+## Parts
+
+- Viewer: the large picture of the current item. Its badge says "Real game" for a proof and "Concept, not the game" for a concept.
+- Size toggle: switches every picture between the sizes in `DATA.sizes`, for example desktop and phone.
+- Hold to compare: a button on the viewer that shows another picture while the user holds it, for example the game before the change. The user asked for this part on every review.
+- Current item box: the name of the current item, the Previous and Next buttons, one short remark, the stars, and the picture note. It sits under the viewer, so the user rates a picture without a scroll. The left and right arrow keys also step through the items.
+- Stars: a rating from 1 to 5 for the current item. A second click on the same star clears it.
+- Picture note: a note on the current item.
+- Strip: one row of small pictures of every item. It shows the rating and a pencil mark on each item that has one.
+- Group toggle: orders the strip by one of the groupings in `DATA.groupings`, for example by model or by wording.
+- Things to know: short facts for the decision.
+- Decision list: the options. The user can leave all of them and answer in the note field.
+- Template label: the name and the version of the template, at the foot of the page. Keep it, so the user can name the page that they want changed.
+
+## What the user said about reviews
+
+- 2026-12-05: hold to compare "has been great every time".
+- 2026-12-05: stars are easier to read than buttons with the numbers 1 to 5 and no label.
+- 2026-12-05: with many pictures, it is tiring to scroll down, choose one, and scroll back up to the viewer. The current item box and the Previous and Next buttons are the answer to that. The chat sizes the page to its full height, so a viewer that sticks to the top of the page does not work.
+- 2026-12-05: every review needs a way to suggest another direction or to add a note without one of the offered options.
+- 2026-12-05: a remark from the agent on a picture states a fact. The agent's taste was wrong about the user's choice, so do not write a verdict.
+- 2026-12-05: engine terms on a card, for example "1 extra quad", mean nothing to the user.
+
+## History
+
+- v1, 2026-12-05: first version, built from three hand-written pages of the first session. Not yet used with the user. Ask for feedback on it after its first use.

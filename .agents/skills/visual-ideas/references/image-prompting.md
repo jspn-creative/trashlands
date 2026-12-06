@@ -1,15 +1,17 @@
-# Image prompting for Pixi
+# Image prompting
 
-Use this guidance for every image that you generate for Trashlands. It serves two goals. A concept must look like something that a Pixi v8 game with a top-down camera can draw. An asset must load into Pixi and work there. Update the Learnings section after each round.
+Use this guidance for every image that you generate for Trashlands. It serves two goals. A concept must look like something that the game can draw. An asset must load into the game and work there.
+
+This guidance is in beta. It records what the models did on the dates in the Learnings section, and models change. Treat each finding as an expectation, not as a rule. If you suspect that a model does better now, test it, and update this file with the result. Update the Learnings section after each round.
 
 ## Shared rules
 
 - Name the camera: straight top-down orthographic view, no perspective, no tilt, no horizon.
-- Ask for flat lighting from above, with no cast shadows that change direction across the frame. Pixi draws shadows as offset or blurred sprites, not as scene lighting.
-- Name a limited palette and a clear outline style. Pixi reproduces flat fills, gradients, and textures well, but not painterly detail at every scale.
+- Ask for flat lighting from above, with no cast shadows that change direction across the frame. The engine draws shadows as offset or blurred sprites, not as scene lighting.
+- Name a limited palette and a clear outline style. The engine reproduces flat fills, gradients, and textures well, but not painterly detail at every scale.
 - Ask for a readable silhouette at small size, because the camera zooms out as a blob grows.
-- Exclude depth of field, lens blur, volumetric light, reflections, and photoreal materials. These need custom shaders or do not exist in Pixi.
-- End every prompt with the style block below, word for word, and then the palette of the map. Images from separate calls then look like one game.
+- Exclude depth of field, lens blur, volumetric light, reflections, and photoreal materials. These need custom shaders or do not exist in the engine today.
+- End a prompt for an object, a sprite sheet, or a scene concept with the style block below, word for word, and then the palette of the map. Images from separate calls then look like one game. Leave the style block out of a prompt for a surface texture, because the block describes objects and outlines. In December 2026, three models drew rows of small objects when a texture prompt had the block.
 
 ```text
 Style: 2D top-down browser game. Straight overhead orthographic view, no perspective, no tilt, no horizon. Flat color fills. Every object has an outline in a darker shade of its own fill color, never black. Flat lighting from above, with one soft pale highlight toward the upper left of each object. Muted ground colors, brighter objects. Low detail that reads well at small size. No depth of field, no lens blur, no volumetric light, no reflections, no photoreal materials.
@@ -30,8 +32,32 @@ The block states what `trash.ts` and `blob.ts` draw on every map. The palettes c
 
 ## Textures
 
-- Ask for a seamless tileable square with no objects that cut the edge and no strong focal point, because `TilingSprite` repeats it.
-- A seam shows when the texture repeats in the game, or when you view the tile 2 by 2. If you confirm that an endpoint got a prompt for a tileable texture and produced one that does not tile, record that endpoint in Learnings. From then on, view every texture from that endpoint 2 by 2 and fix the seam before use.
+- Decide first where the detail comes from. If sprites carry the detail, for example grass tufts, ask for a texture that is only a quiet grain. If no sprites lie on the ground, the texture can carry more. The user did not want a texture with tufts under tuft sprites.
+- Describe the surface, not objects on it. The wording that worked names one continuous surface, the kind of mark, each color as a hex value, and how the edges meet, and it lists what to leave out. The texture example below shows it.
+- Ask for a seamless tile, and then look at the result 2 by 2. A seam shows as a line where the tile repeats. In December 2026, no endpoint returned a texture that repeats without a seam. `scripts/make_tile.py` prints a seam score for a texture and blends the seam away. Test again when a model changes, and record an endpoint that tiles without help.
+- A texture for a multiply blend is near white with darker marks. `scripts/make_tile.py` also removes the texture's own color for that use.
+- Keep a grass texture off ground that is not grass, for example dirt patches. The game draws such ground above the texture.
+
+## Sprite sheets
+
+- One sheet of small separate drawings is cheaper than one call for each sprite. The wording that worked gives the count of each kind, the fill color of each kind, "each one is a separate object, placed in a loose grid with wide empty gaps", and "no two objects touch or overlap".
+- `scripts/slice_decals.py` cuts a sheet into frames. An object must be one connected shape, or the script cuts it into several frames.
+- Something that stands up, for example a grass tuft, reads correctly in the top-down game when the picture shows it from the side. The game anchors it at its bottom center.
+
+## Variation rounds
+
+- If the user approved a concept, every prompt in the round has that concept as its target. Pass the concept as a reference image where the endpoint accepts one. The prompts differ in wording, order, or structure, and in the model. The spread then shows which wording each model follows best.
+- If no concept is approved, or the user calls the approval tentative, the user wants to see different versions. Then the prompts can describe different looks.
+- If you cannot tell which case holds, ask the user.
+- Give each wording a short name and keep the exact prompt, so a rating can go back to its prompt. `.visuals/ratings/` holds the ratings of earlier rounds.
+
+## What this user likes
+
+These notes come from the user's ratings and comments. They are a starting point, not a limit on what you show.
+
+- 2026-12-05: for a grass texture the user chose the faintest grain of nine and rated a texture with visible blade marks 2 of 5.
+- 2026-12-05: the user chose a concept from `bytedance/seedream/v5.5/edit` over the same prompt on two other models, and rated Seedream textures highest on average.
+- 2026-12-05: ground detail stays quieter than trash and blobs. Small sprites keep a distance from each other.
 
 ## Sprites
 
@@ -43,7 +69,7 @@ The block states what `trash.ts` and `blob.ts` draw on every map. The palettes c
 Each example is the part that you write for one image. `<style block>` stands for the full block above.
 
 ```text
-Seamless tileable square texture: worn park grass with scattered dirt patches. No shadows, no objects that cross the edges, no focal point. <style block> Palette: grass #b5c078 and #a9b56c, dirt #c2b284, tufts #8ba14f.
+A flat repeating surface pattern for a 2D game engine, used as a tiling ground texture under other sprites. The whole square is one continuous lawn surface seen from straight above: thousands of tiny flat grass blade marks in two close greens, #a9b56c marks on a #b5c078 base, with a few slightly darker #9eab63 marks. Uniform density everywhere. The left edge continues into the right edge, and the top edge continues into the bottom edge. Low contrast, flat colors, no outlines, no separate objects, no tufts, no stones, no flowers, no dirt, no shadows, no lighting, no gradient, no vignette, no border, no text.
 ```
 
 ```text
@@ -51,14 +77,14 @@ Single crushed soda can, game sprite, centered on a transparent background. Fill
 ```
 
 ```text
-Edit the attached in-game screenshot. Keep the camera, the layout, the HUD, and the round blob characters exactly. Replace the flat ground with a textured park lawn, and add soft drop shadows under trash items and blobs. No bloom beyond a soft glow on pickups. It must look like the same game, rendered by a 2D WebGL engine. <style block> Palette: grass #b5c078 and #a9b56c, dirt #c2b284, tufts #8ba14f, wall #6b4c26.
+Edit the attached in-game screenshot. Keep the camera, the layout, the HUD, the trash items, and the round blob characters exactly. Keep the ground colors and the large shapes of the ground, and add on top: small grass blade clumps and tiny pebbles in uneven clusters, with empty lawn between them. Change nothing else. It must look like the same game, rendered by a 2D WebGL engine. <style block> Palette: grass #b5c078 and #a9b56c, dirt #c2b284, tufts #8ba14f, wall #6b4c26.
 ```
 
 ## Learnings
 
-Record each finding as one line: the fal endpoint, the image size, the problem that the image showed, the prompt change that fixed it, and the date. A learning holds only for the model that produced it. Start the line with `Does not tile:` for an endpoint that fails the texture note above.
+Record each finding as one line: the fal endpoint, the image size, the problem that the image showed, the prompt change that fixed it, and the date. A learning holds only for the model that produced it. Start the line with `Does not tile:` for an endpoint that returns a texture with a seam, and with `Tiles:` for one that does not.
 
-- All three edit endpoints below, 2026-12-05: a prompt for a ground "texture" came back as separate small objects (tufts, pebbles, clover) on a flat ground, not as a continuous surface. Plan the Pixi build as scattered decal sprites, and ask for a seamless tile only when the surface itself needs a pattern, for example cracked dirt or mowing stripes.
+- All three edit endpoints below, 2026-12-05: a prompt for a ground "texture" came back as separate small objects (tufts, pebbles, clover) on a flat ground, not as a continuous surface. Those prompts had the style block, which describes objects. The texture findings from the same date, further down, show the wording that gave a surface.
 - `google/nano-banana-2.1/edit`, 2K, 2612 x 1632 from a 2880 x 1800 screenshot, 2026-12-05: "Replace the blurred flat ground" removed the soft color patches of the ground in 2 of 4 images. Untested fix: write "keep the ground color patches and add detail on top".
 - `google/nano-banana-2.1/edit`, 2K, 2026-12-05: 1 of 4 images came back at 2752 x 1536 and reframed the scene, with `aspect_ratio` left at `auto`. The endpoint has no 16:10 value. Untested fix: capture the reference at 16:9 and pass `aspect_ratio: "16:9"`.
 - `google/nano-banana-2.1/edit`, 2K, 2026-12-05: 3 of 4 images repainted HUD digits (907 became S07, 138 became 158). Do not read numbers from a concept.
