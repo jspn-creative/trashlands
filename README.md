@@ -20,7 +20,7 @@ These parameters work only on the dev server. Add them to the address of the gam
 | `grass=<name>` | Loads another grain texture for the ground. Junkyard Park has `fine-grain` (the default), `speckle`, `meadow`, and `soft-blades`. On Scrap City it sets the grain of the sidewalks, which are `concrete` (the default) and `grit`. The value `none` draws the map without a grain texture. |
 | `asphalt=<name>` | Loads another grain texture for the streets of Scrap City, which are `grit` (the default) and `concrete`. The value `none` draws the streets without a grain texture. Other maps ignore it. |
 | `decals=<name>` | Loads another sheet of small ground sprites. Junkyard Park has `decals` (the default, tufts as brush strokes), `tufts-flat`, and `tufts-outlined`. The value `none` draws the map without them. |
-| `backdrop=<name>` | Loads another far background on a map that has one. Junk Orbit shows a curved planet by default. `flat` shows the same picture with straight bands. The value `none` draws the background in code, with no picture. |
+| `backdrop=<name>` | Loads another far background on a map that has one. Junk Orbit shows a solid rocky planet in front of space by default. `flat` shows space with no planet, and `bands` shows an earlier planet made of colored bands. The value `none` draws space in code, with no picture and no planet. |
 
 Examples:
 
@@ -41,7 +41,7 @@ Each map ships with one look and, for some maps, other art that you can switch t
 | Junkyard Park | `/?play=junkyard&zen=1` | Tufts: `decals=tufts-flat`, `decals=tufts-outlined`. Grass grain: `grass=speckle`, `grass=meadow`, `grass=soft-blades`. |
 | Boardwalk Dump | `/?play=boardwalk&zen=1` | None. |
 | The Deep End | `/?play=deepend&zen=1` | None. |
-| Junk Orbit | `/?play=junkorbit&zen=1` | Background: `backdrop=flat`, `backdrop=none`. |
+| Junk Orbit | `/?play=junkorbit&zen=1` | Background: `backdrop=flat`, `backdrop=bands`, `backdrop=none`. |
 | Scrap City | `/?play=scrapcity&zen=1` | Sidewalk grain: `grass=grit`. Street grain: `asphalt=concrete`. |
 
 On every map, `decals=none`, `grass=none`, `asphalt=none`, and `backdrop=none` turn that art off.

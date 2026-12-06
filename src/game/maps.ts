@@ -447,19 +447,47 @@ function buildBoardwalk(rng: Rng, above?: Graphics): Graphics {
   // Sand under the right end of the boards and the beach. It sits above the grain, like everything to the right of the grass.
   top.rect(sandX - 20, -APRON, W - sandX + 20 + APRON, W + APRON * 2).fill(0xe3d29b);
 
-  // The left edge of the boards, where the grass has grown over the wood: a soft, low, wandering line with a few deeper bays.
-  const bays: number[] = [];
-  for (let y = own.range(80, 400); y < W; y += own.range(280, 640)) bays.push(y, own.range(14, 32), own.range(20, 46));
-  const edge = (y: number) => {
-    let off = 8 + 3 * Math.sin(y / 97 + 2.1) + 2.4 * Math.sin(y / 41 + 1.3) + 1.6 * Math.sin(y / 17 + 0.4) + 0.8 * Math.sin(y / 7.3);
-    for (let k = 0; k < bays.length; k += 3) off += bays[k + 1] * Math.exp(-(((y - bays[k]) / bays[k + 2]) ** 2));
-    return plankX + Math.min(reach - 4, Math.max(1, off));
-  };
-  /** The points of the cut edge from `y0` down to `y1`, moved `inset` onto the wood. */
+  // The left edge of the boards is straight, as on a real boardwalk. Here and there a clump of grass blades has grown over it. Each clump is cut out of the boards, so the real grass and its grain show through.
+  // `off[y]` is how far the grass reaches onto the wood at row y. A blade is a narrow triangle with a rounded tip that leans up a little.
+  const off = new Float32Array(W + 1);
+  const clumps: number[] = [];
+  for (let y = own.range(0, 60); y < W; y += own.range(90, 230)) {
+    const len = own.range(30, 80);
+    clumps.push(y - 12, y + len + 6);
+    for (let by = y; by < y + len; by += own.range(5, 9)) {
+      const h = own.range(10, 32) * Math.sin((Math.PI * (by - y)) / len) ** 0.7;
+      const tip = by - own.range(3, 9);
+      const lo = Math.min(tip - 2, by - 3);
+      const hi = by + 3;
+      for (let r = Math.max(0, Math.floor(lo)); r <= Math.min(W, Math.ceil(hi)); r++) {
+        // A soft absolute value rounds the tip, so the blade has no sharp point.
+        const u = r < tip ? (tip - r) / (tip - lo) : (r - tip) / (hi - tip);
+        const t = Math.sqrt(u * u + 0.0225) - 0.15;
+        off[r] = Math.max(off[r], h * Math.max(0, 1 - t / 0.861));
+      }
+    }
+  }
+  // A short blur softens the joins between blades and where a blade meets the edge.
+  const raw = off.slice();
+  for (let r = 0; r <= W; r++) {
+    let sum = 0;
+    let n = 0;
+    for (let d = -1; d <= 1; d++) {
+      if (r + d < 0 || r + d > W) continue;
+      sum += raw[r + d];
+      n++;
+    }
+    off[r] = sum / n;
+  }
+  const edge = (y: number) => plankX + off[Math.min(W, Math.max(0, Math.round(y)))];
+  /** The points of the left edge from `y0` down to `y1`, never less than `inset` onto the wood. Straight runs need only their ends. */
   const cut = (y0: number, y1: number, inset = 0) => {
-    const pts: number[] = [];
-    for (let y = y0; y < y1; y += 5) pts.push(edge(y) + inset, y);
-    pts.push(edge(y1) + inset, y1);
+    const at = (r: number) => plankX + Math.max(inset, off[r]);
+    const pts: number[] = [at(Math.round(y0)), y0];
+    for (let r = Math.ceil(y0); r < y1; r++) {
+      if (Math.max(inset, off[r - 1] ?? 0) !== Math.max(inset, off[r]) || Math.max(inset, off[r]) !== Math.max(inset, off[r + 1] ?? 0)) pts.push(at(r), r);
+    }
+    pts.push(at(Math.round(y1)), y1);
     return pts;
   };
 
@@ -516,9 +544,12 @@ function buildBoardwalk(rng: Rng, above?: Graphics): Graphics {
   for (let y = 30; y < W; y += own.range(90, 150)) {
     top.ellipse(plankX + 100 + own.range(-30, 30), y, own.range(30, 50), own.range(70, 130)).fill({ fill: BW_PLANK_PALE, alpha: 0.45 });
   }
-  // Shade along the cut, where the grass lies over the wood: a soft dark band on the boards and a narrow line of soil at the edge.
-  top.poly(cut(0, W, 2), false).stroke({ width: 9, color: 0x5a3f1f, alpha: 0.13 });
-  top.poly(cut(0, W, 0.5), false).stroke({ width: 2.5, color: 0x5f5a34, alpha: 0.45 });
+  // A thin line of soil where the blades lie over the wood.
+  for (let k = 0; k < clumps.length; k += 2) {
+    const pts: number[] = [];
+    for (let r = Math.max(0, Math.round(clumps[k])); r <= Math.min(W, Math.round(clumps[k + 1])); r += 1) pts.push(plankX + off[r] + 0.6, r);
+    top.poly(pts, false).stroke({ width: 1.8, color: 0x5f5a34, alpha: 0.4 });
+  }
 
   // A thin veil of sand blown over the right end of the boards: feathered and uneven, and a little thicker in the gaps.
   for (let y = 0; y < W; y += plankH) {
@@ -816,38 +847,43 @@ function skipOldJunkOrbitDraws(rng: Rng): void {
   }
 }
 
-/** Half the width of Junk Orbit's planet, in backdrop units. Small, so that the planet's features read as far away. The low parallax keeps it large enough to cover the screen. */
+/** Half the width of Junk Orbit's backdrop layers, in backdrop units. Small, so that their features read as far away. The low parallax keeps them large enough to cover the screen. */
 const ORBIT_PLANET_RADIUS = 1150;
-/** The planet picture, which ships in `public/backdrops/junkorbit/`. Its city lights were removed from the picture and listed in its JSON file, so the game draws them small and crisp. */
-const ORBIT_PLANET_IMAGE = "planet";
-/** Darkens the planet picture, so it stays far quieter than trash and blobs. */
+/** The space picture: faint purple and teal dust, which ships in `public/backdrops/junkorbit/`. Its amber dots were removed from the picture and listed in its JSON file, so the game draws them small and crisp. */
+const ORBIT_SPACE_IMAGE = "space";
+/** The planet's surface picture: flat rocky ground, which ships in `public/backdrops/junkorbit/`. */
+const ORBIT_SURFACE_IMAGE = "surface";
+/** Darkens the space picture, so it stays far quieter than trash and blobs. */
 const ORBIT_PLANET_TINT = 0x8c8c8c;
-/** How strongly the planet picture shows over the dark space color under it. Low, so the purple and teal bands sit far back. */
+/** How strongly the space picture shows over the dark space color under it. Low, so the purple and teal dust sits far back. */
 const ORBIT_PLANET_ALPHA = 0.45;
+/** Darkens the surface picture, so the planet stays dimmer than trash and blobs. */
+const ORBIT_SURFACE_TINT = 0x5c5c5c;
 const ORBIT_SPACE = 0x0b0e1c;
 const ORBIT_LIGHT = 0xd99a48;
 const ORBIT_BAND_FADES = [fade(58, 42, 92), fade(31, 58, 82)];
-/** The sphere backdrop: the radius of the planet, and how far above the middle of the backdrop its top edge sits, in backdrop units. The edge shows at the top of the screen when the camera is in the upper half of the map. */
+/** The planet: its radius, and how far above the middle of the backdrop its top edge sits, in backdrop units. The edge shows at the top of the screen when the camera is in the upper part of the map. */
 const SPHERE_RADIUS = 2200;
 const SPHERE_TOP = -250;
 
 /** Light records from a backdrop picture's JSON file: [x, y, size, peak red], with x, y, and size as fractions of the picture's width. */
 type OrbitLights = { lights: number[][] };
 
-/** The night side of a planet far below, and a star field between it and the play area. The stars move 0.4 times as far as the play area, and the planet 0.12 times as far. The default is the sphere. In dev, `backdrop=flat` shows the planet picture flat, `backdrop=<name>` shows another picture flat, and `backdrop=none` shows the flat version drawn in code. */
+/** Junk Orbit's backdrop. The default is space at the back, then a solid rocky planet far below, which moves 0.12 times as far as the play area. Space moves less than the planet and its stars move least, so both lie behind it, and the opaque planet hides them where it is. In dev, `backdrop=flat` shows space with no planet, `backdrop=<name>` shows another space picture with no planet, `backdrop=bands` shows the older planet made of the bent space picture, and `backdrop=none` shows space drawn in code with no planet. */
 function buildJunkOrbitBackdrop(): BackdropLayer[] {
-  const choice = backdropChoice("sphere");
-  const planet = choice === "sphere" ? junkOrbitSphere() : junkOrbitPlanet(choice === "flat" ? ORBIT_PLANET_IMAGE : choice);
-  return [planet, junkOrbitStars()];
+  const choice = backdropChoice("planet");
+  if (choice === "planet") return [junkOrbitSpace(ORBIT_SPACE_IMAGE, 0.08), junkOrbitStars(0.06), junkOrbitRockPlanet()];
+  if (choice === "bands") return [junkOrbitBandedSphere(), junkOrbitStars(0.4)];
+  return [junkOrbitSpace(choice === "flat" ? ORBIT_SPACE_IMAGE : choice, 0.12), junkOrbitStars(0.4)];
 }
 
-/** A dim amber city light. */
+/** A dim amber dot. */
 function orbitLight(g: Graphics, x: number, y: number, size: number, peak: number): void {
   g.circle(x, y, Math.min(2.6, 1.2 + size * ORBIT_PLANET_RADIUS * 0.25)).fill({ color: ORBIT_LIGHT, alpha: Math.min(0.7, peak / 400) });
 }
 
-/** The flat planet. It shows a planet picture when one loads, and a version drawn in code otherwise. The picture can arrive after the match starts, and then it replaces the code version. */
-function junkOrbitPlanet(choice: string): BackdropLayer {
+/** Space: a picture of faint dust when one loads, and a version drawn in code otherwise. The picture can arrive after the match starts, and then it replaces the code version. */
+function junkOrbitSpace(choice: string, parallax: number): BackdropLayer {
   const R = ORBIT_PLANET_RADIUS;
   const view = new Container();
   const space = new Graphics().rect(-R, -R, R * 2, R * 2).fill(ORBIT_SPACE);
@@ -866,25 +902,74 @@ function junkOrbitPlanet(choice: string): BackdropLayer {
     view.addChild(picture, lights);
     drawn.visible = false;
   });
-  return { view, parallax: 0.12, radius: R };
+  return { view, parallax, radius: R };
 }
 
-/** The default sphere backdrop: the planet picture bent around the center of a huge planet below the backdrop, so the bands curve, with a soft glowing edge where the planet meets space. */
-function junkOrbitSphere(): BackdropLayer {
+/** The pale edge line and the soft glow (the corona) where the planet meets space. */
+function planetEdge(cy: number): { glow: Graphics; rim: Graphics } {
+  const glow = new Graphics();
+  for (let k = 0; k < 12; k++) glow.circle(0, cy, SPHERE_RADIUS + 3 + k * 6).stroke({ width: 6, color: 0x4f8fb8, alpha: 0.1 * (1 - k / 12) ** 2 });
+  const rim = new Graphics();
+  rim.circle(0, cy, SPHERE_RADIUS - 40).stroke({ width: 80, color: 0x4f8fb8, alpha: 0.05 });
+  rim.circle(0, cy, SPHERE_RADIUS - 1.5).stroke({ width: 3, color: 0x8fd0e6, alpha: 0.4 });
+  return { glow, rim };
+}
+
+/** The default planet: one opaque disk of rocky ground, darker toward its edge so it reads as a sphere, with the pale edge and corona. Before the surface picture loads, and in a build without it, the disk is a flat rust color. The layer draws nothing outside the planet, so space shows there. */
+function junkOrbitRockPlanet(): BackdropLayer {
+  const cy = SPHERE_TOP + SPHERE_RADIUS;
+  const view = new Container();
+  const { glow, rim } = planetEdge(cy);
+  const disk = new Graphics().circle(0, cy, SPHERE_RADIUS).fill(0x4a3022);
+  // Limb darkening: rings that darken the ground more toward the edge.
+  const limb = new Graphics();
+  for (let k = 0; k < 24; k++) limb.circle(0, cy, SPHERE_RADIUS - 5 - k * 10).stroke({ width: 10, color: ORBIT_SPACE, alpha: 0.55 * (1 - k / 24) ** 2 });
+  view.addChild(glow, disk, limb, rim);
+  void backdropArt("junkorbit", ORBIT_SURFACE_IMAGE).then((art) => {
+    if (!art || view.destroyed) return;
+    const ground = planetSurface(art.texture, cy);
+    ground.tint = ORBIT_SURFACE_TINT;
+    view.addChildAt(ground, view.getChildIndex(limb));
+  });
+  return { view, parallax: 0.12, radius: ORBIT_PLANET_RADIUS };
+}
+
+/** A disk mesh for the planet, with the surface picture laid flat, 2200 by 1100 backdrop units from just above the planet's top, and mirrored beyond that, so a wide screen never shows a seam or a smear. */
+function planetSurface(texture: Texture, cy: number): Mesh {
+  const n = 360;
+  const x0 = -1100;
+  const y0 = SPHERE_TOP - 50;
+  const w = 2200;
+  const h = 1100;
+  const positions = new Float32Array((n + 1) * 2);
+  positions[0] = 0;
+  positions[1] = cy;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    positions[2 + i * 2] = Math.sin(a) * SPHERE_RADIUS;
+    positions[3 + i * 2] = cy - Math.cos(a) * SPHERE_RADIUS;
+  }
+  const uvs = new Float32Array(positions.length);
+  for (let i = 0; i < positions.length; i += 2) {
+    uvs[i] = (positions[i] - x0) / w;
+    uvs[i + 1] = (positions[i + 1] - y0) / h;
+  }
+  const indices = new Uint32Array(n * 3);
+  for (let i = 0; i < n; i++) indices.set([0, 1 + i, 1 + ((i + 1) % n)], i * 3);
+  texture.source.addressMode = "mirror-repeat";
+  return new Mesh({ geometry: new MeshGeometry({ positions, uvs, indices }), texture });
+}
+
+/** The older planet behind `backdrop=bands`: the space picture bent around the planet's center, so the bands curve, with the pale edge and corona. Kept for comparison only. */
+function junkOrbitBandedSphere(): BackdropLayer {
   const R = ORBIT_PLANET_RADIUS;
   const cy = SPHERE_TOP + SPHERE_RADIUS;
   const view = new Container();
   const space = new Graphics().rect(-R, -R, R * 2, R * 2).fill(ORBIT_SPACE);
-  // A thin atmosphere glow just outside the edge, fading outward.
-  const glow = new Graphics();
-  for (let k = 0; k < 12; k++) glow.circle(0, cy, SPHERE_RADIUS + 3 + k * 6).stroke({ width: 6, color: 0x4f8fb8, alpha: 0.1 * (1 - k / 12) ** 2 });
+  const { glow, rim } = planetEdge(cy);
   const disk = new Graphics().circle(0, cy, SPHERE_RADIUS).fill(0x10172b);
-  // A soft lighter rim inside the edge, and the edge line itself.
-  const rim = new Graphics();
-  rim.circle(0, cy, SPHERE_RADIUS - 40).stroke({ width: 80, color: 0x4f8fb8, alpha: 0.05 });
-  rim.circle(0, cy, SPHERE_RADIUS - 1.5).stroke({ width: 3, color: 0x8fd0e6, alpha: 0.4 });
   view.addChild(space, glow, disk, rim);
-  void backdropArt<OrbitLights>("junkorbit", ORBIT_PLANET_IMAGE).then((art) => {
+  void backdropArt<OrbitLights>("junkorbit", ORBIT_SPACE_IMAGE).then((art) => {
     if (!art || view.destroyed) return;
     const inner = 600;
     const spread = 1.1;
@@ -956,7 +1041,7 @@ function junkOrbitPlanetDrawn(R: number): Container {
 }
 
 /** Small dim stars and a few four-point glints. Each sits at a random spot in its own cell of a grid, so no two crowd together. */
-function junkOrbitStars(): BackdropLayer {
+function junkOrbitStars(parallax: number): BackdropLayer {
   const R = 3200;
   const own = new Rng(7919 * 5 + 13);
   const g = new Graphics();
@@ -976,7 +1061,7 @@ function junkOrbitStars(): BackdropLayer {
     const t = s * 0.22;
     g.poly([x, y - s, x + t, y - t, x + s, y, x + t, y + t, x, y + s, x - t, y + t, x - s, y, x - t, y - t]).fill({ color: 0xdce8ff, alpha: own.range(0.3, 0.5) });
   }
-  return { view: g, parallax: 0.4, radius: R };
+  return { view: g, parallax, radius: R };
 }
 
 /** The street grid of Scrap City. Each block is a square of sidewalk, `SCRAP_BLOCK - SCRAP_STREET` wide, with a street on every side. The grid is ground art only: no spawn, hazard, or bot reads it. */
