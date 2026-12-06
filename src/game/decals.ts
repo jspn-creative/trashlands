@@ -18,6 +18,10 @@ export interface DecalKind {
   clump?: number;
   /** How far a clump member sits from the clump's first one, in world units. Defaults to 40 to 120. */
   spread?: [number, number];
+  /** Sets even spacing in place of clumps. A spot closer than a third of the gap to another decal of this kind is never used, and the chance to use a spot rises with that distance until it is certain at the full gap. In world units. */
+  gap?: number;
+  /** How likely a spot is to hold this decal, from 0 to 1, so a map can grow more in some areas than in others. Only read together with `gap`. */
+  density?: (x: number, y: number) => number;
   /** The most a decal turns either way, in radians. Defaults to 0. */
   rotate?: number;
   /** Where the decal can land, in world units. Each side defaults to the wall. */
@@ -101,6 +105,41 @@ export function buildGroundDecals(mapId: string, seed: number, spec: GroundDecal
     const [spreadLo, spreadHi] = k.spread ?? [40, 120];
     const scale = k.width / set.medianW;
     const base = k.stance === "base";
+    const add = (x: number, y: number) => {
+      const size = scale * rng.range(sizeLo, sizeHi);
+      const s = new Sprite(rng.pick(set.textures));
+      s.anchor.set(0.5, base ? 1 : 0.5);
+      s.position.set(x, y);
+      s.scale.set(size * (rng.next() < 0.5 ? -1 : 1), size);
+      if (k.rotate) s.rotation = rng.range(-k.rotate, k.rotate);
+      (base ? standing : flat).push(s);
+    };
+    if (k.gap) {
+      const gap = k.gap;
+      const near = spacing(gap);
+      for (let n = 0; n < k.count; n++) {
+        // Try a few spots. Take the first one that the spacing odds accept, or else the loneliest one of the tries.
+        let bx = 0;
+        let by = 0;
+        let best = -1;
+        for (let t = 0; t < 12; t++) {
+          const x = rng.range(minX, maxX);
+          const y = rng.range(minY, maxY);
+          if (k.density && rng.next() >= k.density(x, y)) continue;
+          const d = near.distance(x, y);
+          if (d > best) {
+            best = d;
+            bx = x;
+            by = y;
+          }
+          if (rng.next() < (d - gap / 3) / (gap - gap / 3)) break;
+        }
+        if (best < gap / 3) continue;
+        near.add(bx, by);
+        add(bx, by);
+      }
+      continue;
+    }
     // Clumps with bare floor between them, so the scatter never reads as a repeating pattern.
     for (let left = k.count; left > 0; ) {
       const cx = rng.range(minX, maxX);
@@ -109,13 +148,7 @@ export function buildGroundDecals(mapId: string, seed: number, spec: GroundDecal
       for (let i = 0; i < n; i++) {
         const a = rng.range(0, Math.PI * 2);
         const d = i === 0 ? 0 : rng.range(spreadLo, spreadHi);
-        const size = scale * rng.range(sizeLo, sizeHi);
-        const s = new Sprite(rng.pick(set.textures));
-        s.anchor.set(0.5, base ? 1 : 0.5);
-        s.position.set(clamp(cx + Math.cos(a) * d, minX, maxX), clamp(cy + Math.sin(a) * d, minY, maxY));
-        s.scale.set(size * (rng.next() < 0.5 ? -1 : 1), size);
-        if (k.rotate) s.rotation = rng.range(-k.rotate, k.rotate);
-        (base ? standing : flat).push(s);
+        add(clamp(cx + Math.cos(a) * d, minX, maxX), clamp(cy + Math.sin(a) * d, minY, maxY));
       }
       left -= n;
     }
@@ -125,4 +158,30 @@ export function buildGroundDecals(mapId: string, seed: number, spec: GroundDecal
   for (const s of flat) layer.addChild(s);
   for (const s of standing) layer.addChild(s);
   return layer;
+}
+
+/** Finds how far a spot is from the nearest point added so far, up to `gap`. Points sit in a grid of cells one gap wide, so a lookup reads 9 cells. */
+function spacing(gap: number) {
+  const cols = Math.ceil(WORLD_SIZE / gap) + 1;
+  const cells = new Map<number, number[]>();
+  const key = (x: number, y: number) => Math.floor(y / gap) * cols + Math.floor(x / gap);
+  return {
+    add(x: number, y: number): void {
+      const k = key(x, y);
+      const cell = cells.get(k);
+      if (cell) cell.push(x, y);
+      else cells.set(k, [x, y]);
+    },
+    distance(x: number, y: number): number {
+      let best = gap * gap;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const cell = cells.get(key(x + dx * gap, y + dy * gap));
+          if (!cell) continue;
+          for (let i = 0; i < cell.length; i += 2) best = Math.min(best, (cell[i] - x) ** 2 + (cell[i + 1] - y) ** 2);
+        }
+      }
+      return Math.sqrt(best);
+    },
+  };
 }

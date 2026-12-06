@@ -4,6 +4,7 @@ import { ACHIEVEMENTS, newlyEarned } from "./game/achievements";
 import { BOT_COUNT, CLASSES, PLAYER_LIVES, STEP } from "./game/config";
 import { dailyChallenges, dailySeed, dayKey, prevDayKey } from "./game/daily";
 import { loadGroundDecals } from "./game/decals";
+import { loadGroundTextures } from "./game/groundTexture";
 import { Game, MatchResult } from "./game/game";
 import { Input } from "./game/input";
 import { applyPlacement, LEAGUES, MAX_LEAGUE, PROMOTE_AT } from "./game/league";
@@ -36,8 +37,11 @@ async function boot(): Promise<void> {
     autoDensity: true,
   });
   document.getElementById("app")!.appendChild(app.canvas);
-  // Proof build: ?decals=<sheet> loads another generated sheet for every map, and ?decals=none draws the maps without decals.
-  if (import.meta.env.DEV) await loadGroundDecals(MAPS, new URLSearchParams(location.search).get("decals"));
+  // Proof build: ?decals=<sheet> and ?grass=<tile> load another generated sheet or grain tile for every map, and the value "none" draws the maps without them.
+  if (import.meta.env.DEV) {
+    const q = new URLSearchParams(location.search);
+    await Promise.all([loadGroundDecals(MAPS, q.get("decals")), loadGroundTextures(MAPS, q.get("grass"))]);
+  }
 
   const save: SaveData = await loadSave();
   const sound = new Sound();

@@ -2,8 +2,9 @@ import { Application, Container, Graphics, Text, TextStyle } from "pixi.js";
 import { Blob } from "./blob";
 import { BotDriver, Persona } from "./bots";
 import { Camera } from "./camera";
-import { CleanupLayer } from "./cleanup";
 import { buildGroundDecals } from "./decals";
+import { FlowerLayer } from "./flowers";
+import { buildGroundTexture } from "./groundTexture";
 import {
   BOT_COUNT,
   classForMass,
@@ -170,7 +171,7 @@ export class Game {
   private readonly rng: Rng;
   private readonly tuning: BotTuning;
 
-  private readonly cleanup: CleanupLayer;
+  private readonly flowers: FlowerLayer;
   private readonly zoneViews: ZoneView[] = [];
   private readonly hazards: Hazard[] = [];
   private readonly powerups: PowerupField | null = null;
@@ -210,10 +211,14 @@ export class Game {
     this.tuning = botTuning(opts.league);
 
     this.world.addChild(opts.map.buildGround(this.rng));
+    const grain = opts.map.groundTexture && buildGroundTexture(opts.map.id, opts.map.groundTexture);
+    if (grain) this.world.addChild(grain);
     const decals = opts.map.groundDecals && buildGroundDecals(opts.map.id, opts.seed, opts.map.groundDecals);
     if (decals) this.world.addChild(decals);
-    this.cleanup = new CleanupLayer(app.renderer, this.rng);
-    this.world.addChild(this.cleanup.container);
+    // The grime layer that used to sit here drew 1,030 random numbers. Skipping them keeps a seeded match, and so a dev capture, the same as before that layer went away.
+    for (let i = 0; i < 1030; i++) this.rng.next();
+    this.flowers = new FlowerLayer(app.renderer);
+    this.world.addChild(this.flowers.container);
 
     const trashLayer = new Container();
     this.field = new TrashField(
@@ -390,7 +395,6 @@ export class Game {
     this.app.stage.removeChild(this.root);
     // Trash textures are cached module-wide; sprites must not destroy them.
     this.root.destroy({ children: true, texture: false });
-    this.cleanup.destroyTexture();
   }
 
   private frame(dt: number): void {
@@ -592,10 +596,8 @@ export class Game {
     }
     this.burst(item.x, item.y, 4 + item.cls * 2, PARTICLE_COLORS[item.cls - 1], item.radius);
 
-    // The ground under eaten trash comes back clean (PRD §3.2).
     this.trashEaten++;
-    this.cleanup.clean(item.x, item.y, item.radius * 2.2 + 46);
-    this.cleanup.maybeFlower(item.x, item.y, this.rng);
+    this.flowers.maybeFlower(item.x, item.y, this.rng);
 
     // Zen milestones: a gentle cheer at every quarter of the map.
     if (this.opts.zen) {
@@ -613,8 +615,7 @@ export class Game {
   /** A zone just lost its last piece of trash — pay out and celebrate. */
   private zoneCleaned(zone: Zone, blob: Blob): void {
     blob.score += zone.bonus;
-    this.cleanup.clean(zone.x, zone.y, zone.radius * 1.05);
-    this.cleanup.flowerBurst(zone.x, zone.y, zone.radius, this.rng);
+    this.flowers.flowerBurst(zone.x, zone.y, zone.radius, this.rng);
     this.burst(zone.x, zone.y, 26, 0x9be86f, zone.radius * 0.5);
 
     if (blob.isPlayer) {
@@ -895,9 +896,6 @@ export class Game {
       this.camera.x + viewHalfW,
       this.camera.y + viewHalfH,
     );
-
-    // Apply this frame's cleanup-reveal stamps in one batch.
-    this.cleanup.flush();
 
     // Zone rings: live "N left" counter; cleaned zones fade away.
     for (const v of this.zoneViews) {

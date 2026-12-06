@@ -1,6 +1,7 @@
-import { Graphics } from "pixi.js";
+import { FillGradient, Graphics } from "pixi.js";
 import { WORLD_SIZE } from "./config";
 import { GroundDecals } from "./decals";
+import { GroundTexture } from "./groundTexture";
 import { Rng } from "./rng";
 
 /** Where Boardwalk Dump's beach and water start (x coords). */
@@ -28,8 +29,10 @@ export interface MapSpec {
   drift?: boolean;
   /** Once-per-match map-wide event: a huge score bonus contested by every blob (M9). */
   goldenDumpster?: boolean;
-  /** Small drawings from a generated sheet, scattered over the ground and under the grime. */
+  /** Small drawings from a generated sheet, scattered over the ground. */
   groundDecals?: GroundDecals;
+  /** A repeating grain texture, drawn over the ground inside the walls. */
+  groundTexture?: GroundTexture;
   buildGround(rng: Rng): Graphics;
 }
 
@@ -55,9 +58,10 @@ export const MAPS: MapSpec[] = [
       sheet: "gptimage-2",
       kinds: [
         { kind: "pebble", count: 600, width: 17, size: [0.6, 1.3], clump: 2, spread: [10, 34], rotate: 0.5 },
-        { kind: "tuft", count: 1000, width: 37, stance: "base", clump: 4, spread: [46, 130] },
+        { kind: "tuft", count: 1000, width: 37, stance: "base", gap: 130, density: junkyardTuftDensity },
       ],
     },
+    groundTexture: { name: "gptimage-spec", tile: 620, strength: 1 },
     buildGround: buildJunkyard,
   },
   {
@@ -159,13 +163,22 @@ function buildJunkyard(rng: Rng): Graphics {
     });
   }
 
-  // Worn dirt patches.
+  // Soft patches: lush, darker grass, and spots that are worn down to bare dirt.
+  junkyardPatches.length = 0;
   for (let i = 0; i < 90; i++) {
     const x = rng.range(0, W);
     const y = rng.range(0, W);
     const r = rng.range(60, 200);
-    g.ellipse(x, y, r, r * rng.range(0.55, 0.85)).fill({ color: 0xc2b284, alpha: 0.4 });
-    g.ellipse(x, y, r * 0.6, r * 0.45).fill({ color: 0xcbbb8d, alpha: 0.35 });
+    const squash = rng.range(0.55, 0.85);
+    // The rest of a patch comes from its index, not from the match's random stream, so the stream stays the same length as before.
+    const own = new Rng(i * 7919 + 13);
+    groundPatch(g, own, x, y, r * 1.9, squash, false);
+    // Each lush patch has a dirt patch somewhere near it.
+    const a = own.range(0, Math.PI * 2);
+    const d = own.range(260, 620);
+    const dx = Math.min(W - 120, Math.max(120, x + Math.cos(a) * d));
+    const dy = Math.min(W - 120, Math.max(120, y + Math.sin(a) * d));
+    groundPatch(g, own, dx, dy, r * own.range(0.9, 1.5), own.range(0.6, 0.9), true);
   }
 
   grassTufts(g, rng, 260, 30, W - 30);
@@ -191,6 +204,64 @@ function buildJunkyard(rng: Rng): Graphics {
 
   wall(g);
   return g;
+}
+
+/** The soft patches of the last Junkyard ground that was built. The tuft decals read them, so tufts grow thick on lush grass and thin on dirt. */
+const junkyardPatches: { x: number; y: number; rx: number; ry: number; dirt: boolean }[] = [];
+
+/** How likely a tuft is to grow at a spot in Junkyard Park, from 0 to 1. */
+function junkyardTuftDensity(x: number, y: number): number {
+  let density = 0.5;
+  for (const p of junkyardPatches) {
+    const dx = (x - p.x) / p.rx;
+    const dy = (y - p.y) / p.ry;
+    const d = dx * dx + dy * dy;
+    if (p.dirt && d < 0.75) return 0.04;
+    if (!p.dirt && d < 0.6) density = 1;
+  }
+  return density;
+}
+
+const fade = (r: number, g: number, b: number) =>
+  new FillGradient({
+    type: "radial",
+    center: { x: 0.5, y: 0.5 },
+    innerRadius: 0,
+    outerCenter: { x: 0.5, y: 0.5 },
+    outerRadius: 0.5,
+    colorStops: [
+      { offset: 0, color: `rgba(${r},${g},${b},1)` },
+      { offset: 0.45, color: `rgba(${r},${g},${b},0.85)` },
+      { offset: 1, color: `rgba(${r},${g},${b},0)` },
+    ],
+    textureSpace: "local",
+  });
+/** Fills that fade from solid in the middle of a shape to clear at its edge. */
+const DIRT_FADE = fade(190, 166, 118);
+const LUSH_FADE = fade(134, 156, 82);
+
+/** A patch of lush grass or bare dirt with a feathered, uneven edge: one main blob and two smaller ones that overlap it. A dirt patch also gets grit. */
+function groundPatch(g: Graphics, own: Rng, x: number, y: number, rx: number, squash: number, dirt: boolean): void {
+  const ry = rx * squash;
+  junkyardPatches.push({ x, y, rx, ry, dirt });
+  const fill = dirt ? DIRT_FADE : LUSH_FADE;
+  const alpha = dirt ? 0.95 : 0.8;
+  g.ellipse(x, y, rx, ry).fill({ fill, alpha });
+  for (let k = 0; k < 2; k++) {
+    const a = own.range(0, Math.PI * 2);
+    const s = own.range(0.5, 0.75);
+    g.ellipse(x + Math.cos(a) * rx * 0.55, y + Math.sin(a) * ry * 0.55, rx * s, ry * s).fill({ fill, alpha: alpha * 0.8 });
+  }
+  if (!dirt) return;
+  // Grit: darker and lighter specks, thickest toward the middle of the patch.
+  for (let k = 0; k < 34; k++) {
+    const a = own.range(0, Math.PI * 2);
+    const d = own.next() ** 0.8 * 0.72;
+    g.ellipse(x + Math.cos(a) * d * rx, y + Math.sin(a) * d * ry, own.range(1.6, 4.4), own.range(1.3, 3.2)).fill({
+      color: own.next() < 0.6 ? 0x9c8457 : 0xd9cba0,
+      alpha: own.range(0.35, 0.7),
+    });
+  }
 }
 
 /** Beach arena: fairground grass → boardwalk planks → sand → surf → open water. */
