@@ -12,8 +12,8 @@ These parameters work only on the dev server. Add them to the address of the gam
 
 | Parameter | What it does |
 |---|---|
-| `map=<id>` | Opens that map directly, without the menus. The map ids are `junkyard`, `boardwalk`, `deepend`, `junkorbit`, and `scrapcity`. With no `t`, you play a normal match on the map, also when the map is still locked. Add `zen=1` for a match with no clock and no rivals. With `t`, a bot plays and the page holds one frame. |
-| `play=<id>` | The same as `map=<id>` with no `t`. |
+| `play=<id>` | Starts a normal match on that map at once, with you as the player, also when the map is still locked. The map ids are `junkyard`, `boardwalk`, `deepend`, `junkorbit`, and `scrapcity`. Add `zen=1` for a match with no clock and no rivals. |
+| `map=<id>` | Together with `t`, opens that map with a bot as the player and holds one frame, for a screenshot. With no `t`, it does the same as `play`. |
 | `seed=<number>` | Sets the seed of the held frame. One seed always gives the same match. Use it together with `map` and `t`. |
 | `t=<seconds>` | Lets a bot play that many seconds of the match and then holds still, so one address always shows the same frame. Use it together with `map`. |
 | `bench=<frames>` | Plays that many more frames and shows the time for one frame at the bottom left. Use it together with `map`. |
@@ -27,7 +27,21 @@ Examples:
 - `http://localhost:5173/?map=junkyard&seed=7&t=45` shows a fixed frame of Junkyard Park.
 - `http://localhost:5173/?map=junkyard&seed=7&t=45&grass=meadow` shows the same frame with the `meadow` texture.
 - `http://localhost:5173/?map=scrapcity&seed=7&t=45&asphalt=concrete` shows a fixed frame of Scrap City with the `concrete` texture on the streets too.
-- `http://localhost:5173/?map=scrapcity&zen=1` lets you roll through Scrap City for as long as you like.
+- `http://localhost:5173/?play=scrapcity&zen=1` lets you roll through Scrap City for as long as you like.
 - `http://localhost:5173/?grass=soft-blades` starts the game as usual, and Junkyard Park uses the `soft-blades` texture.
 
-`.planning/ground-variations.md` tells where each grain texture came from.
+`.planning/ground-variations.md` tells where each grain texture and each tuft sheet came from.
+
+## Options of each map
+
+Each map ships with one look and, for some maps, other art that you can switch to. Add the switch to a play address or to a held frame.
+
+| Map | Play it | Switches |
+|---|---|---|
+| Junkyard Park | `/?play=junkyard&zen=1` | Tufts: `decals=tufts-flat`, `decals=tufts-outlined`. Grass grain: `grass=speckle`, `grass=meadow`, `grass=soft-blades`. |
+| Boardwalk Dump | `/?play=boardwalk&zen=1` | None. |
+| The Deep End | `/?play=deepend&zen=1` | None. |
+| Junk Orbit | `/?play=junkorbit&zen=1` | Background: `backdrop=flat`, `backdrop=none`. |
+| Scrap City | `/?play=scrapcity&zen=1` | Sidewalk grain: `grass=grit`. Street grain: `asphalt=concrete`. |
+
+On every map, `decals=none`, `grass=none`, `asphalt=none`, and `backdrop=none` turn that art off.

@@ -9,7 +9,7 @@ When the user wonders whether something will look better, show them. The dev ser
 1. Open `/?map=<id>&seed=<n>&t=<seconds>` on the dev server, for example `/?map=junkyard&seed=7&t=45`. The page skips the menus, plays that many seconds of a seeded match with a bot as the player, and then holds still.
 2. Wait for `html[data-capture="ready"]`, then take the screenshot. Take one at desktop size and one at phone size.
 3. Make the change, open the same address, and take the same screenshots.
-4. Show both to the user, or give them the address so they can look in their own browser. An address with `t` holds still, so it does not let the user play. To let the user play a map, give `/?map=<id>` with no `t`, or `/?map=<id>&zen=1` for a match with no clock. Both work on a map that the user did not unlock yet. Say which of the two kinds an address is.
+4. Show both to the user, or give them the address so they can look in their own browser. An address with `t` holds still, so it does not let the user play. In every link that the user is to play, use `play`, not `map`: `/?play=<id>`, or `/?play=<id>&zen=1` for a match with no clock. It works on a map that the user did not unlock yet. The user asked for this on 2026-12-06. `README.md` has a table of each map's play address and its switches. Keep it up to date when a map gains a switch.
 
 `README.md` lists every dev URL parameter. These facts keep the two frames comparable:
 
@@ -66,6 +66,9 @@ What the user said about the look of this game, in December 2026:
 - A grass sprite whose blades run from light green to dark green looks unnatural. Each blade keeps one tone.
 - A thing that lies on the floor, for example a rock, has a solid color. A see-through fill looks wrong where it crosses a dark spot.
 - Worn sandy spots in grass are liked. They are large and fade out slowly.
+- The edge of the Boardwalk planks is straight, as on a real boardwalk. Grass grows over it only in a few clumps of blades with rounded tips, and each clump is a cutout in the boards.
+- A planet in a backdrop is a solid body, as in the concept that the user chose: no star shows through it, its surface looks like ground, and its color differs from space. Space lies behind it. Dust bands and small dots on a planet read as space and stars. The user liked the pale line and glow at the planet's edge, and the amount of parallax.
+- A reused picture or color keeps its first meaning for the user. Do not wrap the art of one thing around another thing.
 
 ## Skills
 
