@@ -1,6 +1,6 @@
 # Review pages
 
-`assets/review-page.html` is one page that shows pictures to the user and collects an answer. This reference names its parts, so the user and an agent can refer to one part and mean the same thing. The page is at version 5 and is made to be changed. If a session shows a better way to review, change the template, raise the version in the label at its foot, and add a line to the history below.
+`assets/review-page.html` is one page that shows pictures to the user and collects an answer. This reference names its parts, so the user and an agent can refer to one part and mean the same thing. The page is at version 6 and is made to be changed. If a session shows a better way to review, change the template, raise the version in the label at its foot, and add a line to the history below.
 
 A page is not always the right tool. If the user wants to look at the running game, give the address and the port. Use a page when the user must compare pictures or rate them.
 
@@ -20,6 +20,7 @@ The answer holds `decision` (the id of the chosen option, or null), `shown` (the
 - Size toggle: switches every picture between the sizes in `DATA.sizes`, for example desktop and phone.
 - Hold to compare: a button on the viewer that shows another picture while the user holds it, for example the game before the change. The user asked for this part on every review. An item can carry its own picture for a hold, so one page can cover several maps.
 - Choose button: lets the user choose one item for each group of a grouping, for example one direction for each map. It shows only when `DATA.pick` is set. With other labels, the same button approves the look of each group, for example each map of a proof round.
+- Group line: says which group the current picture is in, for example "Brush strokes, Seedream: 1 of 3. Picture 2 of 3 in it." It shows when the page has two or more groups.
 - Current item box: the name of the current item, the Previous and Next buttons, one short remark, the stars, and the picture note. It sits under the viewer, so the user rates a picture without a scroll. The left and right arrow keys also step through the items.
 - Stars: a rating from 1 to 5 for the current item. A second click on the same star clears it.
 - Picture note: a note on the current item.
@@ -42,6 +43,8 @@ The answer holds `decision` (the id of the chosen option, or null), `shown` (the
 - 2026-12-06: on version 4, every picture showed two hold buttons, also where the picture had nothing to compare with, and the Approve button showed on pictures that had none. The user pressed buttons that did nothing. The cause was the `hidden` attribute, which the chat's button style overrides. Version 5 fixes it.
 - 2026-12-06: a fact with the label "Open question" that asks nothing annoyed the user: "That is not a question." Ask the question, or state the fact with no label.
 - 2026-12-06: the user wants to play a proof, not only look at a held frame. Give an address that starts a live match.
+- 2026-12-06: a page showed two candidates as five pictures in one group, with frames and close crops in turn. The user: "It wasn't until the fourth photo that I noticed that I'm actually looking at two different options." Give each candidate its own group, name the candidates in the intro, and let the Choose button choose one candidate for the whole page.
+- 2026-12-06: "I'm kind of bummed that I'm not shown the sprite sheet as I was in the very first round." Show every generated asset itself on the page, next to the frame that uses it.
 - 2026-12-06: five review pages were open at one time, after two larger rounds on the same day. The user: "Frankly, I just want to get this done and stop reviewing stuff", and handed the judgment for one item to the agent. Reviews cost the user effort. Put the items of one round on one page, keep the count of open pages low, and when a round only applies changes that the user already described, say that the user can hand the judgment to you.
 - 2026-12-05: on a page for four maps, the user rated 25 pictures and wrote 13 picture notes in one pass. The stars and the picture notes carried more of the answer than the Choose button did.
 
@@ -52,3 +55,4 @@ The answer holds `decision` (the id of the chosen option, or null), `shown` (the
 - v3, 2026-12-05: a solid background behind the badge, and guidance on the wording of options.
 - v4, 2026-12-05: the user did not notice the template label, and the page was gone after the answer. The label is larger and starts with "Template:", and the reply names the template too. The intro is plain text in the page, so a page sent with `answerLater` carries its question. The Choose button can carry other labels, and an item can leave it out.
 - v5, 2026-12-06: a hidden button stays hidden in the chat. Before this, the chat's button style showed every hold button and the Choose button on every picture.
+- v6, 2026-12-06: a group line in the current item box, and guidance to give each candidate its own group and to show the generated asset.

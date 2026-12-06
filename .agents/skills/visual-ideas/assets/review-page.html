@@ -58,6 +58,7 @@
 
   & .nav { display: flex; gap: .5rem; align-items: center; }
   & .nav b { flex: 1; text-align: center; }
+  & #where { text-align: center; }
   & textarea { width: 100%; min-height: 2.6rem; box-sizing: border-box; font-size: .85rem; }
 }
 .stars {
@@ -148,6 +149,7 @@
       <b id="name"></b>
       <button class="oc-button" data-variant="outline" id="next" type="button">Next</button>
     </div>
+    <p class="oc-muted" id="where"></p>
     <p class="oc-muted" id="remark"></p>
     <button class="oc-button" data-variant="outline" id="pick" type="button"></button>
     <div class="stars" id="stars"></div>
@@ -161,7 +163,7 @@
     <p class="oc-muted">You can also write your own answer in the note field under this page and send that, with or without an option.</p>
   </div>
   <div class="send"><span class="oc-muted" id="summary"></span><button class="oc-button" id="send" type="button">Send</button></div>
-  <p class="label oc-muted">Template: visual-ideas · review-page · v5</p>
+  <p class="label oc-muted">Template: visual-ideas · review-page · v6</p>
 </div>
 <script>
 // Fill in DATA and leave the rest as it is. Write every image as one complete absolute path in a quoted string, because the chat inlines only such paths.
@@ -178,7 +180,7 @@ const DATA = {
   groupings: [
     // { id: "model", label: "By model" },
   ],
-  // The candidates. `groups` gives the group name of the item under each grouping id. `remark` is one short sentence of fact, not a verdict on taste. An item can set its own `kind`. An item without a picture for a size shows its first size.
+  // The candidates. When the user chooses between candidates, give each candidate its own group, and put every picture of it in that group: the frame, a close crop, and the generated asset itself. `groups` gives the group name of the item under each grouping id. `remark` is one short sentence of fact, not a verdict on taste. An item can set its own `kind`. An item without a picture for a size shows its first size.
   items: [
     // { id: "a", name: "Fine lawn", groups: { model: "Seedream 5.5" }, images: { desktop: "/abs/path.jpg", phone: "/abs/path.jpg" }, thumb: "/abs/path.jpg", remark: "" },
   ],
@@ -356,6 +358,12 @@ function draw() {
   }
   showCurrent();
   $("name").textContent = it.name;
+  // Says which group the picture is in, so the user sees what the candidates are.
+  const names = [...new Set(DATA.items.map((x) => x.groups?.[state.grouping] ?? ""))];
+  const mine = it.groups?.[state.grouping] ?? "";
+  const members = DATA.items.filter((x) => (x.groups?.[state.grouping] ?? "") === mine);
+  $("where").hidden = !state.grouping || names.length < 2;
+  $("where").textContent = `${mine}: ${names.indexOf(mine) + 1} of ${names.length}. Picture ${members.indexOf(it) + 1} of ${members.length} in it.`;
   $("remark").textContent = it.remark ?? "";
   $("remark").hidden = !it.remark;
   $("prev").hidden = $("next").hidden = DATA.items.length < 2;
