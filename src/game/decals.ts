@@ -25,6 +25,10 @@ export interface DecalKind {
   density?: (x: number, y: number) => number;
   /** The most a decal turns either way, in radians. Defaults to 0. */
   rotate?: number;
+  /** How solid the decal is, from 0 to 1. A low value sinks a decal into the ground, so it does not read as something to eat. Defaults to 1. */
+  alpha?: number;
+  /** A color that multiplies the decal's own colors, for example a blue-grey for a thing under water. Defaults to none. */
+  tint?: number;
   /** Where the decal can land, in world units. Each side defaults to the wall. */
   area?: { minX?: number; maxX?: number; minY?: number; maxY?: number };
 }
@@ -120,6 +124,8 @@ export function buildGroundDecals(mapId: string, seed: number, spec: GroundDecal
       s.position.set(x, y);
       s.scale.set(size * (rng.next() < 0.5 ? -1 : 1), size);
       if (k.rotate) s.rotation = rng.range(-k.rotate, k.rotate);
+      if (k.alpha !== undefined) s.alpha = k.alpha;
+      if (k.tint !== undefined) s.tint = k.tint;
       (base ? standing : flat).push(s);
     };
     if (k.gap) {

@@ -1,6 +1,6 @@
 # Review pages
 
-`assets/review-page.html` is one page that shows pictures to the user and collects an answer. This reference names its parts, so the user and an agent can refer to one part and mean the same thing. The page is at version 2 and is made to be changed. If a session shows a better way to review, change the template, raise the version in the label at its foot, and add a line to the history below.
+`assets/review-page.html` is one page that shows pictures to the user and collects an answer. This reference names its parts, so the user and an agent can refer to one part and mean the same thing. The page is at version 3 and is made to be changed. If a session shows a better way to review, change the template, raise the version in the label at its foot, and add a line to the history below.
 
 A page is not always the right tool. If the user wants to look at the running game, give the address and the port. Use a page when the user must compare pictures or rate them.
 
@@ -36,8 +36,12 @@ The answer holds `decision` (the id of the chosen option, or null), `shown` (the
 - 2026-12-05: every review needs a way to suggest another direction or to add a note without one of the offered options.
 - 2026-12-05: a remark from the agent on a picture states a fact. The agent's taste was wrong about the user's choice, so do not write a verdict.
 - 2026-12-05: engine terms on a card, for example "1 extra quad", mean nothing to the user.
+- 2026-12-05: an option with a condition in its detail ("a map without a choice waits") made the user explain themselves in a note, because no option fit. The user's ratings and notes are choices too. Write an option as one action, and treat the notes as the answer when no option is chosen.
+- 2026-12-05: the badge on the viewer was not readable over most pictures. Version 3 gives it a solid background.
+- 2026-12-05: on a page for four maps, the user rated 25 pictures and wrote 13 picture notes in one pass. The stars and the picture notes carried more of the answer than the Choose button did.
 
 ## History
 
 - v1, 2026-12-05: first version, built from three hand-written pages of the first session.
-- v2, 2026-12-05: a hold can have its own picture for each item, an item can be a proof or a concept on its own, and the Choose button picks one item for each group. First used for the concept round of four maps. Ask the user for feedback on it.
+- v2, 2026-12-05: a hold can have its own picture for each item, an item can be a proof or a concept on its own, and the Choose button picks one item for each group. First used for the concept round of four maps. The user used it without a complaint about the scroll.
+- v3, 2026-12-05: a solid background behind the badge, and guidance on the wording of options.

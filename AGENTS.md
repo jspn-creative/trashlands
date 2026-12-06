@@ -53,6 +53,11 @@ What the user said about the look of this game, in December 2026:
 - A grass texture does not show on dirt. The map draws dirt above the texture.
 - A texture that already shows tufts is not used together with tuft sprites.
 - The grime layer that used to dim every map is gone on the user's request. The flowers that grow where trash was eaten stay.
+- Small separate sprites on the ground are the easiest thing to mistake for trash. Use few of them. Carry the look with soft patches, a grain, and shapes drawn in code.
+- Grass that looks like brush strokes fits better than grass drawn as a shape with an outline and a fill. A sprite can also be made less solid or tinted toward the ground with `alpha` and `tint` in `decals.ts`.
+- A map does not copy the look of another map. Reuse the technique, for example feathered patches and spaced tufts, and give each map its own character.
+- A background that is far away, for example space or a planet below, must read as far away. Parallax, where the background moves less than the play area, is the user's idea for that.
+- Streets and intersections look better when they are realistic, with crosswalks and stop lines. Concrete looks right with slab seams, a curb, and cracks at the corners.
 
 ## Skills
 

@@ -234,6 +234,7 @@ function junkyardTuftDensity(x: number, y: number): number {
   return density;
 }
 
+/** A fill that fades from a solid color in the middle of a shape to clear at its edge. Make one for each color, and share it between shapes. */
 const fade = (r: number, g: number, b: number) =>
   new FillGradient({
     type: "radial",
@@ -248,22 +249,24 @@ const fade = (r: number, g: number, b: number) =>
     ],
     textureSpace: "local",
   });
-/** Fills that fade from solid in the middle of a shape to clear at its edge. */
 const DIRT_FADE = fade(190, 166, 118);
 const LUSH_FADE = fade(134, 156, 82);
 
-/** A patch of lush grass or bare dirt with a feathered, uneven edge: one main blob and two smaller ones that overlap it. A dirt patch also gets grit. */
-function groundPatch(g: Graphics, own: Rng, x: number, y: number, rx: number, squash: number, dirt: boolean): void {
-  const ry = rx * squash;
-  junkyardPatches.push({ x, y, rx, ry, dirt });
-  const fill = dirt ? DIRT_FADE : LUSH_FADE;
-  const alpha = dirt ? 0.95 : 0.8;
+/** A soft patch of another ground color with a feathered, uneven edge: one main blob and two smaller ones that overlap it. Any map can use it. `own` shapes the patch, so pass an Rng that is not the match's. */
+function featheredPatch(g: Graphics, own: Rng, x: number, y: number, rx: number, ry: number, fill: FillGradient, alpha: number): void {
   g.ellipse(x, y, rx, ry).fill({ fill, alpha });
   for (let k = 0; k < 2; k++) {
     const a = own.range(0, Math.PI * 2);
     const s = own.range(0.5, 0.75);
     g.ellipse(x + Math.cos(a) * rx * 0.55, y + Math.sin(a) * ry * 0.55, rx * s, ry * s).fill({ fill, alpha: alpha * 0.8 });
   }
+}
+
+/** A Junkyard patch of lush grass or bare dirt. A dirt patch also gets grit, and the tuft decals read where the patches are. */
+function groundPatch(g: Graphics, own: Rng, x: number, y: number, rx: number, squash: number, dirt: boolean): void {
+  const ry = rx * squash;
+  junkyardPatches.push({ x, y, rx, ry, dirt });
+  featheredPatch(g, own, x, y, rx, ry, dirt ? DIRT_FADE : LUSH_FADE, dirt ? 0.95 : 0.8);
   if (!dirt) return;
   // Grit: darker and lighter specks, thickest toward the middle of the patch.
   for (let k = 0; k < 34; k++) {

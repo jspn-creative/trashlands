@@ -30,7 +30,14 @@
 
   &[data-size="phone"] { aspect-ratio: auto; height: 34rem; }
   & img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-  & .badge { position: absolute; left: .5rem; top: .5rem; }
+  & .badge {
+    position: absolute;
+    left: .5rem;
+    top: .5rem;
+    padding: .15rem .3rem;
+    border-radius: var(--radius);
+    background: var(--background);
+  }
   & .holds {
     position: absolute;
     right: .5rem;
@@ -151,7 +158,7 @@
     <p class="oc-muted">You can also write your own answer in the note field under this page and send that, with or without an option.</p>
   </div>
   <div class="send"><span class="oc-muted" id="summary"></span><button class="oc-button" id="send" type="button">Send</button></div>
-  <p class="label oc-muted">visual-ideas · review-page · v2</p>
+  <p class="label oc-muted">visual-ideas · review-page · v3</p>
 </div>
 <script>
 // Fill in DATA and leave the rest as it is. Write every image as one complete absolute path in a quoted string, because the chat inlines only such paths.
@@ -182,7 +189,7 @@ const DATA = {
   rateHint: "Stars are optional.",
   // Short facts that the user needs for the decision.
   facts: [],
-  // The options. The user can also answer in their own words. No option removes work unless the user asked for that.
+  // The options. The user can also answer in their own words. No option removes work unless the user asked for that. An option names one action. Do not add a condition to it that leaves out a case, because a note or a rating from the user is a choice too.
   decisions: [
     // { id: "iterate", label: "Change something", detail: "Write what to change in the note." },
   ],
