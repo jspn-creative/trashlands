@@ -1,7 +1,7 @@
 import { FillGradient, Graphics } from "pixi.js";
 import { WORLD_SIZE } from "./config";
 import { GroundDecals } from "./decals";
-import { GroundTexture } from "./groundTexture";
+import { GroundTextures } from "./groundTexture";
 import { Rng } from "./rng";
 
 /** Where Boardwalk Dump's beach and water start (x coords). */
@@ -31,9 +31,10 @@ export interface MapSpec {
   goldenDumpster?: boolean;
   /** Small drawings from a generated sheet, scattered over the ground. */
   groundDecals?: GroundDecals;
-  /** A repeating grain texture, drawn over the ground inside the walls. */
-  groundTexture?: GroundTexture;
-  buildGround(rng: Rng): Graphics;
+  /** The repeating grain textures that the map offers. The game draws the default one over the ground inside the walls. */
+  groundTexture?: GroundTextures;
+  /** Draws the ground into the returned Graphics, which sits under the grain texture. A map can draw ground that the grain must not cover into `above`, which the game adds over the grain. */
+  buildGround(rng: Rng, above?: Graphics): Graphics;
 }
 
 export const MAPS: MapSpec[] = [
@@ -55,13 +56,22 @@ export const MAPS: MapSpec[] = [
     hazards: [],
     spawnMaxX: WORLD_SIZE - 80,
     groundDecals: {
-      sheet: "gptimage-2",
+      sheet: "decals",
       kinds: [
         { kind: "pebble", count: 600, width: 17, size: [0.6, 1.3], clump: 2, spread: [10, 34], rotate: 0.5 },
         { kind: "tuft", count: 1000, width: 37, stance: "base", gap: 130, density: junkyardTuftDensity },
       ],
     },
-    groundTexture: { name: "gptimage-spec", tile: 620, strength: 1 },
+    // Grain options that the user rated 4 or better. .planning/ground-variations.md lists where each one came from.
+    groundTexture: {
+      default: "fine-grain",
+      options: [
+        { name: "fine-grain", tile: 620, strength: 1 },
+        { name: "speckle", tile: 620, strength: 1 },
+        { name: "meadow", tile: 620, strength: 1 },
+        { name: "soft-blades", tile: 460, strength: 1 },
+      ],
+    },
     buildGround: buildJunkyard,
   },
   {
@@ -148,10 +158,11 @@ export function mapById(id: string): MapSpec {
   return MAPS.find((m) => m.id === id) ?? MAPS[0];
 }
 
-/** Warm park ground: mow-stripes, dirt patches, grass tufts, pebbles, cracks, walled edge. */
-function buildJunkyard(rng: Rng): Graphics {
+/** Warm park ground: mow-stripes, dirt patches, grass tufts, pebbles, cracks, walled edge. The lawn, the stripes, and the lush patches go under the grain texture. The dirt patches and everything drawn after them go into `above`, so no grass marks show on the dirt. */
+function buildJunkyard(rng: Rng, above?: Graphics): Graphics {
   const W = WORLD_SIZE;
   const g = new Graphics();
+  const top = above ?? g;
   g.rect(-APRON, -APRON, W + APRON * 2, W + APRON * 2).fill(0xb5c078);
 
   // Diagonal mow-stripes give the field large-scale structure at any zoom.
@@ -178,14 +189,14 @@ function buildJunkyard(rng: Rng): Graphics {
     const d = own.range(260, 620);
     const dx = Math.min(W - 120, Math.max(120, x + Math.cos(a) * d));
     const dy = Math.min(W - 120, Math.max(120, y + Math.sin(a) * d));
-    groundPatch(g, own, dx, dy, r * own.range(0.9, 1.5), own.range(0.6, 0.9), true);
+    groundPatch(top, own, dx, dy, r * own.range(0.9, 1.5), own.range(0.6, 0.9), true);
   }
 
-  grassTufts(g, rng, 260, 30, W - 30);
+  grassTufts(top, rng, 260, 30, W - 30);
 
   // Pebbles + cracks.
   for (let i = 0; i < 170; i++) {
-    g.ellipse(rng.range(0, W), rng.range(0, W), rng.range(2.5, 6), rng.range(2, 4.5)).fill({
+    top.ellipse(rng.range(0, W), rng.range(0, W), rng.range(2.5, 6), rng.range(2, 4.5)).fill({
       color: rng.next() < 0.5 ? 0x9a9271 : 0xc9c2a2,
       alpha: 0.7,
     });
@@ -193,16 +204,16 @@ function buildJunkyard(rng: Rng): Graphics {
   for (let i = 0; i < 26; i++) {
     let x = rng.range(100, W - 100);
     let y = rng.range(100, W - 100);
-    g.moveTo(x, y);
+    top.moveTo(x, y);
     for (let s = 0; s < 4; s++) {
       x += rng.range(-70, 70);
       y += rng.range(-70, 70);
-      g.lineTo(x, y);
+      top.lineTo(x, y);
     }
-    g.stroke({ width: 3, color: 0x8f875a, alpha: 0.4 });
+    top.stroke({ width: 3, color: 0x8f875a, alpha: 0.4 });
   }
 
-  wall(g);
+  wall(top);
   return g;
 }
 

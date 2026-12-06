@@ -210,9 +210,12 @@ export class Game {
     this.rng = new Rng(opts.seed);
     this.tuning = botTuning(opts.league);
 
-    this.world.addChild(opts.map.buildGround(this.rng));
-    const grain = opts.map.groundTexture && buildGroundTexture(opts.map.id, opts.map.groundTexture);
+    // The grain multiplies into the ground under it. Ground that the map draws into `above`, such as bare dirt, sits over the grain and keeps clean.
+    const above = new Graphics();
+    this.world.addChild(opts.map.buildGround(this.rng, above));
+    const grain = opts.map.groundTexture && buildGroundTexture(opts.map.id);
     if (grain) this.world.addChild(grain);
+    this.world.addChild(above);
     const decals = opts.map.groundDecals && buildGroundDecals(opts.map.id, opts.seed, opts.map.groundDecals);
     if (decals) this.world.addChild(decals);
     // The grime layer that used to sit here drew 1,030 random numbers. Skipping them keeps a seeded match, and so a dev capture, the same as before that layer went away.

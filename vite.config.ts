@@ -10,7 +10,8 @@ export default defineConfig({
   plugins: [
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.svg", "icons/apple-touch-icon.png"],
+      // Shipped ground art: a map's decal sheet and its default grain. The other grain options load only when chosen, so they stay out of the precache. Add a map's files here when its art ships.
+      includeAssets: ["favicon.svg", "icons/apple-touch-icon.png", "ground/junkyard/decals.*", "ground/junkyard/fine-grain.webp"],
       manifest: {
         name: "Trashlands",
         short_name: "Trashlands",

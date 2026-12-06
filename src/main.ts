@@ -37,10 +37,10 @@ async function boot(): Promise<void> {
     autoDensity: true,
   });
   document.getElementById("app")!.appendChild(app.canvas);
-  // Proof build: ?decals=<sheet> and ?grass=<tile> load another generated sheet or grain tile for every map, and the value "none" draws the maps without them.
-  if (import.meta.env.DEV) {
-    const q = new URLSearchParams(location.search);
-    await Promise.all([loadGroundDecals(MAPS, q.get("decals")), loadGroundTextures(MAPS, q.get("grass"))]);
+  // Ground art loads before the first match. A missing or broken file draws nothing. In dev, ?decals=<sheet> and ?grass=<option or tile> load another sheet or grain for every map, and the value "none" draws the maps without them.
+  {
+    const q = import.meta.env.DEV ? new URLSearchParams(location.search) : null;
+    await Promise.all([loadGroundDecals(MAPS, q?.get("decals")), loadGroundTextures(MAPS, q?.get("grass"))]);
   }
 
   const save: SaveData = await loadSave();

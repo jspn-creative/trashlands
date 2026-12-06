@@ -1,5 +1,6 @@
-import { Assets, Container, Rectangle, Sprite, Texture } from "pixi.js";
+import { Container, Rectangle, Sprite, Texture } from "pixi.js";
 import { WORLD_SIZE } from "./config";
+import { artSources, loadImage, loadJson } from "./groundArt";
 import { Rng } from "./rng";
 
 /** One kind of small ground drawing, for example a grass tuft, a pebble, or a shell. */
@@ -30,7 +31,7 @@ export interface DecalKind {
 
 /** The decal sheet that a map loads, and what it scatters from that sheet over its floor. */
 export interface GroundDecals {
-  /** File name, without extension, of the sheet in the map's decal folder. */
+  /** File name, without extension, of the sheet's JSON and image files in the map's art folder. */
   sheet: string;
   kinds: DecalKind[];
 }
@@ -54,31 +55,38 @@ const MARGIN = 60;
 /** Loaded sheets by map id: each kind's frames. */
 const sheets = new Map<string, Map<string, FrameSet>>();
 
-/** Proof build: the sheets live in the git-ignored .visuals folder, which only the dev server serves. A map whose sheet is missing draws no decals. `override` loads that sheet name for every map, and "none" loads nothing. */
-export async function loadGroundDecals(maps: { id: string; groundDecals?: GroundDecals }[], override: string | null): Promise<void> {
+/** Loads each map's decal sheet: a JSON list of frames and an image, from the first place in `artSources` that has the JSON file. A map whose sheet is missing or broken draws no decals. `override` (dev only) loads that sheet name for every map, and "none" loads nothing. */
+export async function loadGroundDecals(maps: { id: string; groundDecals?: GroundDecals }[], override: string | null = null): Promise<void> {
+  if (override === "none") return;
   await Promise.all(
     maps.map(async (map) => {
       if (!map.groundDecals) return;
-      const base = `/.visuals/assets/decals/${map.id}/${override ?? map.groundDecals.sheet}`;
+      const name = override ?? map.groundDecals.sheet;
       try {
-        const res = await fetch(`${base}.json`);
-        // The dev server answers a missing file with the app's HTML page.
-        if (!res.ok || !res.headers.get("content-type")?.includes("json")) return;
-        const { frames } = (await res.json()) as { frames: Frame[] };
-        const atlas = await Assets.load<Texture>({ src: `${base}.png`, data: { autoGenerateMipmaps: true } });
-        const kinds = new Map<string, FrameSet>();
-        for (const kind of new Set(frames.map((f) => f.kind))) {
-          const own = frames.filter((f) => f.kind === kind);
-          const widths = own.map((f) => f.w).sort((a, b) => a - b);
-          kinds.set(kind, {
-            textures: own.map((f) => new Texture({ source: atlas.source, frame: new Rectangle(f.x, f.y, f.w, f.h) })),
-            medianW: widths[widths.length >> 1],
-          });
+        for (const { dir, image } of artSources(map.id, "decals")) {
+          const sheet = await loadJson<{ frames: Frame[] }>(`${dir}/${name}.json`);
+          if (!sheet) continue;
+          const atlas = await loadImage(`${dir}/${name}.${image}`);
+          if (atlas) sheets.set(map.id, framesOf(atlas, sheet.frames));
+          return;
         }
-        sheets.set(map.id, kinds);
       } catch {}
     }),
   );
+}
+
+/** The sheet's frames, grouped by kind. */
+function framesOf(atlas: Texture, frames: Frame[]): Map<string, FrameSet> {
+  const kinds = new Map<string, FrameSet>();
+  for (const kind of new Set(frames.map((f) => f.kind))) {
+    const own = frames.filter((f) => f.kind === kind);
+    const widths = own.map((f) => f.w).sort((a, b) => a - b);
+    kinds.set(kind, {
+      textures: own.map((f) => new Texture({ source: atlas.source, frame: new Rectangle(f.x, f.y, f.w, f.h) })),
+      medianW: widths[widths.length >> 1],
+    });
+  }
+  return kinds;
 }
 
 /** The map's decals scattered over its floor, or null if its sheet did not load. Uses its own seeded RNG, so the decals never shift the match's random stream. */
