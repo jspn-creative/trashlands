@@ -132,6 +132,19 @@
 
   & button { display: grid; gap: .15rem; padding: .6rem .75rem; text-align: left; }
 }
+.changes {
+  display: grid;
+  gap: .6rem;
+
+  & .change {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+  }
+  & .change > span { display: grid; gap: .1rem; flex: 1 1 14rem; }
+}
 .send {
   display: flex;
   flex-wrap: wrap;
@@ -174,11 +187,12 @@
   <div class="oc-box" id="factsbox"><h3>Things to know</h3><ul id="facts"></ul></div>
   <div class="oc-box decide" id="decidebox">
     <h3>What next</h3>
+    <div class="changes" id="changes"></div>
     <div class="oc-options decide" id="decisions"></div>
     <p class="oc-muted">You can also write your own answer in the note field under this page and send that, with or without an option.</p>
   </div>
   <div class="send"><span class="oc-muted" id="summary"></span><button class="oc-button" id="send" type="button">Send</button></div>
-  <p class="label oc-muted">Template: visual-ideas · review-page · v7</p>
+  <p class="label oc-muted">Template: visual-ideas · review-page · v8</p>
 </div>
 <script>
 // Fill in DATA and leave the rest as it is. Write every image as one complete absolute path in a quoted string, because the chat inlines only such paths.
@@ -207,14 +221,18 @@ const DATA = {
   rateHint: "Stars are optional.",
   // Short facts that the user needs for the decision.
   facts: [],
-  // The options. The user can also answer in their own words. No option removes work unless the user asked for that. An option names one action. Do not add a condition to it that leaves out a case, because a note or a rating from the user is a choice too.
+  // The changes that this round made, when the user approves each one on its own. Each one gets a "Keep it" and a "Revert it" button, and one answer does not touch another. `label` names the change in the words that the user used for it, for example "Wider streets". `detail` says what it was before and what it is now. Name the picture that shows a change after that change.
+  changes: [
+    // { id: "streets", label: "Wider streets", detail: "150 units wide. It was 110." },
+  ],
+  // One choice between options, when the round has such a choice. Give the options labels that stand in a clear relation, for example "Yes" and "No". The user can also answer in their own words. No option removes work unless the user asked for that. An option names one action. Do not add a condition to it that leaves out a case, because a note or a rating from the user is a choice too.
   decisions: [
     // { id: "iterate", label: "Change something", detail: "Write what to change in the note." },
   ],
 };
 
 const $ = (id) => document.getElementById(id);
-const state = { item: 0, size: DATA.sizes[0].id, grouping: DATA.groupings[0]?.id ?? null, decision: null, ratings: {}, notes: {}, picks: {} };
+const state = { item: 0, size: DATA.sizes[0].id, grouping: DATA.groupings[0]?.id ?? null, decision: null, ratings: {}, notes: {}, picks: {}, changes: {} };
 const picture = (images) => images?.[state.size];
 const pickGroup = (it) => it.groups?.[DATA.pick?.grouping] ?? "";
 const current = () => DATA.items[state.item];
@@ -350,10 +368,14 @@ function drawSummary() {
   const d = DATA.decisions.find((x) => x.id === state.decision);
   const rated = Object.keys(clean(state.ratings)).length;
   const noted = Object.keys(clean(state.notes)).length;
-  const parts = [d ? d.label : "No option chosen"];
+  const parts = DATA.decisions.length ? [d ? d.label : "No option chosen"] : [];
   const picked = Object.entries(clean(state.picks)).map(([g, id]) => (g ? g + ": " : "") + DATA.items.find((it) => it.id === id).name);
   if (picked.length) parts.push("chosen: " + picked.join(", "));
   else if (DATA.items.length > 1) parts.push("showing: " + current().name);
+  for (const [word, value] of [["keep", "keep"], ["revert", "revert"]]) {
+    const names = (DATA.changes ?? []).filter((c) => state.changes[c.id] === value).map((c) => c.label);
+    if (names.length) parts.push(word + ": " + names.join(", "));
+  }
   if (rated) parts.push(rated + " rated");
   if (noted) parts.push(noted + " with a note");
   $("summary").textContent = parts.join(". ") + ".";
@@ -363,6 +385,7 @@ function draw() {
   const it = current();
   syncSizes();
   syncGroupings();
+  syncChanges.forEach((sync) => sync());
   $("viewer").dataset.size = state.size;
   [...$("holds").children].forEach((b, i) => (b.hidden = !holdPicture(DATA.holds[i])));
   $("pick").hidden = !DATA.pick || it.pick === false;
@@ -397,6 +420,25 @@ for (const f of DATA.facts) {
   li.textContent = f;
   $("facts").append(li);
 }
+$("changes").hidden = !(DATA.changes ?? []).length;
+const syncChanges = [];
+for (const c of DATA.changes ?? []) {
+  const row = document.createElement("div");
+  row.className = "change";
+  const words = document.createElement("span");
+  const t = document.createElement("b");
+  t.textContent = c.label;
+  const d = document.createElement("small");
+  d.className = "oc-muted";
+  d.textContent = c.detail ?? "";
+  words.append(t, d);
+  const seg = document.createElement("div");
+  seg.className = "oc-segmented";
+  // A second click on the same button clears the answer.
+  syncChanges.push(segmented(seg, [{ id: "keep", label: "Keep it" }, { id: "revert", label: "Revert it" }], () => state.changes[c.id], (v) => (state.changes[c.id] = state.changes[c.id] === v ? undefined : v)));
+  row.append(words, seg);
+  $("changes").append(row);
+}
 $("decisions").hidden = !DATA.decisions.length;
 for (const d of DATA.decisions) {
   const b = document.createElement("button");
@@ -417,7 +459,7 @@ for (const d of DATA.decisions) {
 }
 
 $("send").addEventListener("click", async () => {
-  const data = { decision: state.decision, shown: current().id, picks: clean(state.picks), ratings: clean(state.ratings), notes: clean(state.notes) };
+  const data = { decision: state.decision, shown: current().id, picks: clean(state.picks), changes: clean(state.changes), ratings: clean(state.ratings), notes: clean(state.notes) };
   const words = [$("summary").textContent];
   const stars = Object.entries(data.ratings).map(([k, v]) => k + " " + v).join(", ");
   if (stars) words.push("Stars: " + stars + ".");
@@ -440,6 +482,7 @@ if (given) {
   Object.assign(state.ratings, given.ratings ?? {});
   Object.assign(state.notes, given.notes ?? {});
   Object.assign(state.picks, given.picks ?? {});
+  Object.assign(state.changes, given.changes ?? {});
   state.decision = given.decision ?? null;
   const i = DATA.items.findIndex((it) => it.id === given.shown);
   if (i >= 0) state.item = i;
