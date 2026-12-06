@@ -13,6 +13,18 @@
   & ul { margin: .2rem 0 0; padding-left: 1.1rem; font-size: .9rem; }
   /* The chat's own button classes set `display`, which beats the `hidden` attribute. Without this rule, a hidden button stays on the page. */
   & [hidden] { display: none !important; }
+  /* After the user sends the answer, the page folds to one line, so it takes little room in the chat and shows that it was sent. */
+  &[data-sent] > :not(.sentline) { display: none; }
+  &:not([data-sent]) > .sentline { display: none; }
+}
+.sentline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem .75rem;
+  align-items: center;
+  justify-content: space-between;
+
+  & button { font-size: .8rem; }
 }
 .bar {
   display: flex;
@@ -131,7 +143,10 @@
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="wrap">
+  <div class="sentline oc-box"><span><b>Sent.</b> <span id="sentwords"></span></span><button class="oc-button" data-variant="outline" id="reopen" type="button">Show the page</button></div>
+  <!-- A short title that names what the page is about, as plain text. The user tells several open pages apart by it. -->
+  <h3 id="title"></h3>
   <!-- One or two sentences: what the user looks at and what you ask. Write them here as plain text, not in the script, because the chat quotes the static text of a page that is sent with answerLater. -->
   <p id="intro"></p>
   <div class="bar">
@@ -163,7 +178,7 @@
     <p class="oc-muted">You can also write your own answer in the note field under this page and send that, with or without an option.</p>
   </div>
   <div class="send"><span class="oc-muted" id="summary"></span><button class="oc-button" id="send" type="button">Send</button></div>
-  <p class="label oc-muted">Template: visual-ideas · review-page · v6</p>
+  <p class="label oc-muted">Template: visual-ideas · review-page · v7</p>
 </div>
 <script>
 // Fill in DATA and leave the rest as it is. Write every image as one complete absolute path in a quoted string, because the chat inlines only such paths.
@@ -408,7 +423,16 @@ $("send").addEventListener("click", async () => {
   if (stars) words.push("Stars: " + stars + ".");
   await window.openchamber?.submit(data, words.join(" "));
   $("send").disabled = true;
+  $("send").textContent = "Sent";
+  fold(words.join(" "));
 });
+
+// Folds the page to one line that says it was sent. The button on that line opens the page again, to read it.
+function fold(words) {
+  $("sentwords").textContent = [$("title").textContent, words].filter(Boolean).join(": ");
+  $("wrap").dataset.sent = "";
+}
+$("reopen").addEventListener("click", () => delete $("wrap").dataset.sent);
 
 // A reloaded page shows the answer that the user gave.
 const given = window.openchamber?.answer;
@@ -423,6 +447,11 @@ if (given) {
 }
 state.item = order()[given ? order().indexOf(state.item) : 0] ?? 0;
 draw();
+if (given) {
+  $("send").disabled = true;
+  $("send").textContent = "Sent";
+  fold($("summary").textContent);
+}
 </script>
 </body>
 </html>
