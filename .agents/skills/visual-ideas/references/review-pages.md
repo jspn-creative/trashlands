@@ -1,13 +1,13 @@
 # Review pages
 
-`assets/review-page.html` is one page that shows pictures to the user and collects an answer. This reference names its parts, so the user and an agent can refer to one part and mean the same thing. The page is at version 3 and is made to be changed. If a session shows a better way to review, change the template, raise the version in the label at its foot, and add a line to the history below.
+`assets/review-page.html` is one page that shows pictures to the user and collects an answer. This reference names its parts, so the user and an agent can refer to one part and mean the same thing. The page is at version 4 and is made to be changed. If a session shows a better way to review, change the template, raise the version in the label at its foot, and add a line to the history below.
 
 A page is not always the right tool. If the user wants to look at the running game, give the address and the port. Use a page when the user must compare pictures or rate them.
 
 ## How to use it
 
 1. Copy the whole file into the `html` value of the render tool.
-2. Fill in the `DATA` object at the top of the script. Leave the rest as it is.
+2. Write the intro as plain text in the `<p id="intro">` element, and fill in the `DATA` object at the top of the script. Leave the rest as it is.
 3. Write every image as one complete absolute path in a quoted string. The chat inlines only such paths.
 4. Send it with `awaitAnswer` if your next step needs the answer. Send it with `answerLater` if you can continue without the answer.
 
@@ -18,7 +18,7 @@ The answer holds `decision` (the id of the chosen option, or null), `shown` (the
 - Viewer: the large picture of the current item. Its badge says "Real game" for a proof and "Concept, not the game" for a concept.
 - Size toggle: switches every picture between the sizes in `DATA.sizes`, for example desktop and phone.
 - Hold to compare: a button on the viewer that shows another picture while the user holds it, for example the game before the change. The user asked for this part on every review. An item can carry its own picture for a hold, so one page can cover several maps.
-- Choose button: lets the user choose one item for each group of a grouping, for example one direction for each map. It shows only when `DATA.pick` is set.
+- Choose button: lets the user choose one item for each group of a grouping, for example one direction for each map. It shows only when `DATA.pick` is set. With other labels, the same button approves the look of each group, for example each map of a proof round.
 - Current item box: the name of the current item, the Previous and Next buttons, one short remark, the stars, and the picture note. It sits under the viewer, so the user rates a picture without a scroll. The left and right arrow keys also step through the items.
 - Stars: a rating from 1 to 5 for the current item. A second click on the same star clears it.
 - Picture note: a note on the current item.
@@ -26,7 +26,7 @@ The answer holds `decision` (the id of the chosen option, or null), `shown` (the
 - Group toggle: orders the strip by one of the groupings in `DATA.groupings`, for example by model or by wording.
 - Things to know: short facts for the decision.
 - Decision list: the options. The user can leave all of them and answer in the note field.
-- Template label: the name and the version of the template, at the foot of the page. Keep it, so the user can name the page that they want changed.
+- Template label: the name and the version of the template, at the foot of the page. Keep it, so the user can name the page that they want changed. The chat folds the page away after the user sends it, so also name the template and its version in the reply that goes with the page.
 
 ## What the user said about reviews
 
@@ -45,3 +45,4 @@ The answer holds `decision` (the id of the chosen option, or null), `shown` (the
 - v1, 2026-12-05: first version, built from three hand-written pages of the first session.
 - v2, 2026-12-05: a hold can have its own picture for each item, an item can be a proof or a concept on its own, and the Choose button picks one item for each group. First used for the concept round of four maps. The user used it without a complaint about the scroll.
 - v3, 2026-12-05: a solid background behind the badge, and guidance on the wording of options.
+- v4, 2026-12-05: the user did not notice the template label, and the page was gone after the answer. The label is larger and starts with "Template:", and the reply names the template too. The intro is plain text in the page, so a page sent with `answerLater` carries its question. The Choose button can carry other labels, and an item can leave it out.

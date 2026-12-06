@@ -124,11 +124,12 @@
   align-items: center;
   justify-content: space-between;
 }
-.label { text-align: right; font-size: .7rem; }
+.label { font-size: .8rem; }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <!-- One or two sentences: what the user looks at and what you ask. Write them here as plain text, not in the script, because the chat quotes the static text of a page that is sent with answerLater. -->
   <p id="intro"></p>
   <div class="bar">
     <div class="oc-segmented" id="sizes"></div>
@@ -158,13 +159,11 @@
     <p class="oc-muted">You can also write your own answer in the note field under this page and send that, with or without an option.</p>
   </div>
   <div class="send"><span class="oc-muted" id="summary"></span><button class="oc-button" id="send" type="button">Send</button></div>
-  <p class="label oc-muted">visual-ideas · review-page · v3</p>
+  <p class="label oc-muted">Template: visual-ideas · review-page · v4</p>
 </div>
 <script>
 // Fill in DATA and leave the rest as it is. Write every image as one complete absolute path in a quoted string, because the chat inlines only such paths.
 const DATA = {
-  // One or two sentences: what the user looks at and what you ask.
-  intro: "",
   // "proof": the pictures are screenshots of the real game. "concept": the pictures are generated.
   kind: "proof",
   // The sizes that every item has a picture for. One size hides the toggle.
@@ -182,7 +181,7 @@ const DATA = {
     // { id: "a", name: "Fine lawn", groups: { model: "Seedream 5.5" }, images: { desktop: "/abs/path.jpg", phone: "/abs/path.jpg" }, thumb: "/abs/path.jpg", remark: "" },
   ],
   // Lets the user choose one item for each group of a grouping, for example one direction for each map. Set to null for no such choice.
-  pick: null, // { grouping: "map", label: "Choose this for" }
+  pick: null, // { grouping: "map", label: "Choose this for", chosen: "✓ Chosen for" }. The same part can ask for an approval of each group: { grouping: "map", label: "Approve the look of", chosen: "✓ Approved:" }. An item with `pick: false` shows no button.
   // Show stars and a note for each picture.
   rate: true,
   // What a rating is for, shown next to the stars.
@@ -347,10 +346,10 @@ function draw() {
   syncGroupings();
   $("viewer").dataset.size = state.size;
   [...$("holds").children].forEach((b, i) => (b.hidden = !holdPicture(DATA.holds[i])));
-  $("pick").hidden = !DATA.pick;
+  $("pick").hidden = !DATA.pick || it.pick === false;
   if (DATA.pick) {
     const chosen = state.picks[pickGroup(it)] === it.id;
-    $("pick").textContent = (chosen ? "✓ Chosen for " : DATA.pick.label + " ") + (pickGroup(it) || "this round");
+    $("pick").textContent = (chosen ? (DATA.pick.chosen ?? "✓ Chosen for") + " " : DATA.pick.label + " ") + (pickGroup(it) || "this round");
     $("pick").dataset.variant = chosen ? "" : "outline";
   }
   showCurrent();
@@ -367,7 +366,6 @@ function draw() {
   drawSummary();
 }
 
-$("intro").textContent = DATA.intro;
 $("factsbox").hidden = !DATA.facts.length;
 for (const f of DATA.facts) {
   const li = document.createElement("li");
