@@ -442,7 +442,7 @@ async function boot(): Promise<void> {
     openPanel(mapSelect);
   };
 
-  const startMatch = (zen: boolean) => {
+  const startMatch = (zen: boolean, mapId?: string) => {
     zenMode = zen;
     dailyMode = false;
     tryFullscreen();
@@ -454,7 +454,7 @@ async function boot(): Promise<void> {
       shakeEnabled: save.shake,
       skin: skinSpec(save.skin, save.xp),
       trail: unlocked(save.trail, save.xp) ? save.trail : "",
-      map: mapById(mapUnlocked(save.map) ? save.map : "junkyard"),
+      map: mapById(mapId ?? (mapUnlocked(save.map) ? save.map : "junkyard")),
       zen,
       onEnd: showResults,
     });
@@ -690,7 +690,8 @@ async function boot(): Promise<void> {
 
   // Dev capture URL: ?map=<id>&seed=<n>&t=<seconds> opens that map with a fixed seed, plays t seconds on autopilot, then holds still, so two loads of one URL draw the same frame. Adding &bench=<frames> then plays that many more frames back to back, without waiting for the display, and shows what one frame costs.
   const devCapture = (q: URLSearchParams) => {
-    if (!q.has("map")) return;
+    // Without `t` or `bench`, the address is a play address, handled below.
+    if (!q.has("map") || !(q.has("t") || q.has("bench"))) return;
     sound.enabled = false;
     music.enabled = false;
     hideOverlays();
@@ -745,8 +746,12 @@ async function boot(): Promise<void> {
   };
   if (import.meta.env.DEV) devCapture(new URLSearchParams(location.search));
 
+  // Dev play URL: ?map=<id> with no `t` starts a normal match on that map at once, with you as the player, also when the map is still locked. `play=<id>` does the same. Adding &zen=1 gives a match with no clock and no rivals, which suits a long look at a map.
+  const devPlay = import.meta.env.DEV ? new URLSearchParams(location.search) : null;
+  const playMap = devPlay?.get("play") ?? (devPlay?.has("t") || devPlay?.has("bench") ? null : devPlay?.get("map"));
+  if (playMap) startMatch(devPlay!.has("zen"), playMap);
   // Menu bed starts here; autoplay policy usually defers it to the first tap.
-  music.play("main");
+  else music.play("main");
 
   // Debug handles (harmless in prod; stripped when we add a build flag later).
   (window as unknown as Record<string, unknown>).__app = app;

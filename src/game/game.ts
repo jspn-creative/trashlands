@@ -1,4 +1,5 @@
 import { Application, Container, Graphics, Text, TextStyle } from "pixi.js";
+import { BackdropLayer, placeBackdrop } from "./backdrop";
 import { Blob } from "./blob";
 import { BotDriver, Persona } from "./bots";
 import { Camera } from "./camera";
@@ -155,6 +156,8 @@ interface ZoneView {
 export class Game {
   private readonly root = new Container();
   private readonly world = new Container();
+  /** Far layers under the world that move less than it, if the map has any. */
+  private readonly backdrop: BackdropLayer[];
   private readonly popupLayer = new Container();
   private readonly labelLayer = new Container();
   readonly player: Blob;
@@ -347,6 +350,8 @@ export class Game {
     this.joystick = new Graphics();
     this.joystick.visible = false;
 
+    this.backdrop = opts.map.buildBackdrop?.() ?? [];
+    for (const layer of this.backdrop) this.root.addChild(layer.view);
     this.root.addChild(this.world, this.joystick, this.reticle, this.hud.container);
     app.stage.addChild(this.root);
     app.ticker.add(this.tick);
@@ -887,6 +892,7 @@ export class Game {
       ),
     );
     this.camera.apply(this.world, this.app.screen.width, this.app.screen.height);
+    placeBackdrop(this.backdrop, this.camera.x, this.camera.y, this.camera.zoom, this.app.screen.width, this.app.screen.height);
     const invZoom = 1 / this.camera.zoom;
 
     // Off-screen culling (M11 perf pass, PRD §4.2): skip drawing trash well

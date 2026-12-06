@@ -9,13 +9,13 @@ When the user wonders whether something will look better, show them. The dev ser
 1. Open `/?map=<id>&seed=<n>&t=<seconds>` on the dev server, for example `/?map=junkyard&seed=7&t=45`. The page skips the menus, plays that many seconds of a seeded match with a bot as the player, and then holds still.
 2. Wait for `html[data-capture="ready"]`, then take the screenshot. Take one at desktop size and one at phone size.
 3. Make the change, open the same address, and take the same screenshots.
-4. Show both to the user, or give them the address so they can look in their own browser.
+4. Show both to the user, or give them the address so they can look in their own browser. An address with `t` holds still, so it does not let the user play. To let the user play a map, give `/?map=<id>` with no `t`, or `/?map=<id>&zen=1` for a match with no clock. Both work on a map that the user did not unlock yet. Say which of the two kinds an address is.
 
 `README.md` lists every dev URL parameter. These facts keep the two frames comparable:
 
 - One seed always plays the same match. A visual change must not draw numbers from the match's `Rng`, or the match changes and the frames no longer line up. Give a visual layer its own `Rng`, as `src/game/decals.ts` does.
 - Choose a seed and a time that show every kind of ground on the map. On Boardwalk Dump, `seed=7&t=45` shows only grass, and `seed=9&t=30` shows grass, planks, and sand.
-- To compare candidate art in the real game, give the change a URL switch. `decals=<name>` and `grass=<name>` exist, and the value `none` turns that art off.
+- To compare candidate art in the real game, give the change a URL switch. `decals=<name>`, `grass=<name>`, and `backdrop=<name>` exist, and the value `none` turns that art off.
 - `bench=<frames>` shows the time for one frame. Use it when a change gives a reason to expect a serious cost, for example a filter over the whole screen or thousands of new sprites. Take 3 readings before and 3 after, and compare the lowest averages.
 - Keep screenshots, concept pictures, and art that the user did not approve yet in `.visuals/`, which git ignores.
 
@@ -24,6 +24,9 @@ When the user wonders whether something will look better, show them. The dev ser
 - `src/game/maps.ts` holds the maps. Each map has a `buildGround` function that draws its ground with Pixi `Graphics`, and optional `groundDecals` and `groundTexture` entries.
 - `src/game/decals.ts` scatters small sprites from a sheet over the ground. `src/game/groundTexture.ts` repeats a grain texture over the ground. `src/game/groundArt.ts` loads the files for both.
 - Approved ground art ships in `public/ground/<map id>/`. In dev, art that is not approved yet loads from `.visuals/assets/decals/<map id>/` and `.visuals/assets/textures/<map id>/`.
+- `src/game/backdrop.ts` places far background layers that move less than the play area. A map gives them with `buildBackdrop`. Approved backdrop art ships in `public/backdrops/<map id>/`. In dev, art that is not approved yet loads from `.visuals/assets/backdrops/<map id>/`.
+- `vite.config.ts` lists in `includeAssets` the art that a first load needs, so the game works offline. Add a map's default art there when it ships.
+- Pixi's `Graphics.roundShape` ignores the transform of the Graphics, with no error, so a shape that you move with `translateTransform` lands at the world origin. Give `roundShape` its points in world coordinates. Found in December 2026 with Pixi v8.
 - `src/game/trash.ts` and `src/game/blob.ts` draw the trash and the blobs. Trash is baked to textures and drawn as sprites.
 - `.planning/ground-variations.md` lists the grain textures of Junkyard Park. `.planning/concepts/` holds earlier art direction.
 
@@ -58,6 +61,11 @@ What the user said about the look of this game, in December 2026:
 - A map does not copy the look of another map. Reuse the technique, for example feathered patches and spaced tufts, and give each map its own character.
 - A background that is far away, for example space or a planet below, must read as far away. Parallax, where the background moves less than the play area, is the user's idea for that.
 - Streets and intersections look better when they are realistic, with crosswalks and stop lines. Concrete looks right with slab seams, a curb, and cracks at the corners.
+- Where one ground runs over another, for example grass over the edge of planks, cut the upper surface away with an uneven edge, so the real ground and its grain show through. Shapes that are placed on top, for example triangles for grass blades, look stuck on.
+- A soft patch must not read as a blob. Sand that drifts over planks stays subtle, and a dark or light spot on a floor fades to nothing at its edge.
+- A grass sprite whose blades run from light green to dark green looks unnatural. Each blade keeps one tone.
+- A thing that lies on the floor, for example a rock, has a solid color. A see-through fill looks wrong where it crosses a dark spot.
+- Worn sandy spots in grass are liked. They are large and fade out slowly.
 
 ## Skills
 

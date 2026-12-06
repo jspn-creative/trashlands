@@ -12,17 +12,22 @@ These parameters work only on the dev server. Add them to the address of the gam
 
 | Parameter | What it does |
 |---|---|
-| `map=<id>` | Opens that map directly, without the menus, with a bot as the player. The map ids are `junkyard`, `boardwalk`, `deepend`, `junkorbit`, and `scrapcity`. |
-| `seed=<number>` | Sets the seed of the match. One seed always gives the same match. Use it together with `map`. |
-| `t=<seconds>` | Plays that many seconds of the match and then holds still, so one address always shows the same frame. Use it together with `map`. |
+| `map=<id>` | Opens that map directly, without the menus. The map ids are `junkyard`, `boardwalk`, `deepend`, `junkorbit`, and `scrapcity`. With no `t`, you play a normal match on the map, also when the map is still locked. Add `zen=1` for a match with no clock and no rivals. With `t`, a bot plays and the page holds one frame. |
+| `play=<id>` | The same as `map=<id>` with no `t`. |
+| `seed=<number>` | Sets the seed of the held frame. One seed always gives the same match. Use it together with `map` and `t`. |
+| `t=<seconds>` | Lets a bot play that many seconds of the match and then holds still, so one address always shows the same frame. Use it together with `map`. |
 | `bench=<frames>` | Plays that many more frames and shows the time for one frame at the bottom left. Use it together with `map`. |
-| `grass=<name>` | Loads another grain texture for the ground. Junkyard Park has `fine-grain` (the default), `speckle`, `meadow`, and `soft-blades`. The value `none` draws the map without a grain texture. |
-| `decals=<name>` | Loads another sheet of small ground sprites. The value `none` draws the map without them. |
+| `grass=<name>` | Loads another grain texture for the ground. Junkyard Park has `fine-grain` (the default), `speckle`, `meadow`, and `soft-blades`. On Scrap City it sets the grain of the sidewalks, which are `concrete` (the default) and `grit`. The value `none` draws the map without a grain texture. |
+| `asphalt=<name>` | Loads another grain texture for the streets of Scrap City, which are `concrete` (the default) and `grit`. The value `none` draws the streets without a grain texture. Other maps ignore it. |
+| `decals=<name>` | Loads another sheet of small ground sprites. Junkyard Park has `decals` (the default, tufts as brush strokes), `tufts-flat`, and `tufts-outlined`. The value `none` draws the map without them. |
+| `backdrop=<name>` | Loads another far background on a map that has one. Junk Orbit shows a curved planet by default. `flat` shows the same picture with straight bands. The value `none` draws the background in code, with no picture. |
 
 Examples:
 
 - `http://localhost:5173/?map=junkyard&seed=7&t=45` shows a fixed frame of Junkyard Park.
 - `http://localhost:5173/?map=junkyard&seed=7&t=45&grass=meadow` shows the same frame with the `meadow` texture.
+- `http://localhost:5173/?map=scrapcity&seed=7&t=45&asphalt=grit` shows a fixed frame of Scrap City with the `grit` texture on the streets only.
+- `http://localhost:5173/?map=scrapcity&zen=1` lets you roll through Scrap City for as long as you like.
 - `http://localhost:5173/?grass=soft-blades` starts the game as usual, and Junkyard Park uses the `soft-blades` texture.
 
 `.planning/ground-variations.md` tells where each grain texture came from.
