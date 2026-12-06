@@ -862,9 +862,9 @@ const ORBIT_SURFACE_TINT = 0x5c5c5c;
 const ORBIT_SPACE = 0x0b0e1c;
 const ORBIT_LIGHT = 0xd99a48;
 const ORBIT_BAND_FADES = [fade(58, 42, 92), fade(31, 58, 82)];
-/** The planet: its radius, and how far above the middle of the backdrop its top edge sits, in backdrop units. The edge shows at the top of the screen when the camera is in the upper part of the map. */
+/** The planet: its radius, and how far above the middle of the backdrop its top edge sits, in backdrop units. A negative number is above the middle. At 90, a blob in the middle of the map sees space on about the upper 60 percent of the screen and the planet below it, as the user asked. */
 const SPHERE_RADIUS = 2200;
-const SPHERE_TOP = -250;
+const SPHERE_TOP = 90;
 
 /** Light records from a backdrop picture's JSON file: [x, y, size, peak red], with x, y, and size as fractions of the picture's width. */
 type OrbitLights = { lights: number[][] };
