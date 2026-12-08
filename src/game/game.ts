@@ -1,7 +1,7 @@
 import { Application, Container, Graphics, Text, TextStyle } from "pixi.js";
 import { BackdropLayer, placeBackdrop } from "./backdrop";
 import { Blob } from "./blob";
-import { BotDriver, Persona } from "./bots";
+import { BotDriver, botTuning, BotTuning, MAX_BOT_TIER, Persona } from "./bots";
 import { Camera } from "./camera";
 import { buildGroundDecals } from "./decals";
 import { FlowerLayer } from "./flowers";
@@ -22,7 +22,6 @@ import { GoldenDeps, GoldenDumpster } from "./golden";
 import { buildHazard, Hazard } from "./hazards";
 import { COMBO_COLORS, Hud, LeaderboardRow } from "./hud";
 import { Input } from "./input";
-import { botTuning, BotTuning, MAX_LEAGUE } from "./league";
 import { MapSpec, SHORE } from "./maps";
 import { PowerupField, PowerupPickup } from "./powerups";
 import { Rng } from "./rng";
@@ -74,7 +73,7 @@ const BOT_ROSTER: { name: string; color: number; persona: Persona }[] = [
   { name: "Scrappy", color: 0x3fae7a, persona: "sweeper" },
   { name: "Whiff", color: 0x6e7f4a, persona: "hunter" },
 ];
-/** Second-league-and-up alternate for Crusty — swapped in once Opportunist unlocks. */
+/** Takes Musty's slot from bot tier 3 up. */
 const OPPORTUNIST: { name: string; color: number; persona: Persona } = {
   name: "Snatch",
   color: 0xe08a2c,
@@ -82,22 +81,16 @@ const OPPORTUNIST: { name: string; color: number; persona: Persona } = {
 };
 
 /**
- * Bot variety ramps with league so Compost/Curbside stay simple (grazers and
- * hunters only — the league you're supposed to win), Sweepers show up once
- * bots get sharp enough to work a zone, and Opportunists arrive at the top
- * tiers to punish anyone leaving a zone half-finished (PRD M8). The roster is
- * always 7 long — new personas swap in for an existing slot, never appended
- * past what BOT_COUNT actually iterates.
+ * Bot variety ramps with the bot tier of the map, so the first two maps stay simple (grazers and hunters only), Sweepers show up once bots get sharp enough to work a zone, and Opportunists arrive on the later maps to punish anyone leaving a zone half-finished (PRD M8). The roster is always 7 long: new personas swap in for an existing slot, never appended past what BOT_COUNT actually iterates.
  */
-function rosterForLeague(league: number): { name: string; color: number; persona: Persona }[] {
+function rosterForTier(tier: number): { name: string; color: number; persona: Persona }[] {
   return BOT_ROSTER.map((r, i) => {
-    if (r.persona === "sweeper" && league < 2) {
+    if (r.persona === "sweeper" && tier < 2) {
       return { name: "Crusty", color: 0xd9709c, persona: "grazer" as Persona };
     }
-    if (i === 4 && league >= 3) return OPPORTUNIST; // takes Musty's slot
-    // Trashlord (M11): elite roster — the last two grazers sharpen up too, so
-    // there's nowhere easy left to farm once you've reached the top league.
-    if (league >= MAX_LEAGUE && r.persona === "grazer") {
+    if (i === 4 && tier >= 3) return OPPORTUNIST; // takes Musty's slot
+    // The last map has an elite roster: the last two grazers sharpen up too, so there's nowhere easy left to farm.
+    if (tier >= MAX_BOT_TIER && r.persona === "grazer") {
       if (i === 0) return { name: r.name, color: r.color, persona: "hunter" as Persona };
       if (i === 2) return { name: r.name, color: r.color, persona: "opportunist" as Persona };
     }
@@ -106,7 +99,6 @@ function rosterForLeague(league: number): { name: string; color: number; persona
 }
 
 export interface MatchOptions {
-  league: number;
   seed: number;
   shakeEnabled: boolean;
   /** Equipped cosmetics (M3). */
@@ -211,7 +203,7 @@ export class Game {
     private readonly opts: MatchOptions,
   ) {
     this.rng = new Rng(opts.seed);
-    this.tuning = botTuning(opts.league);
+    this.tuning = botTuning(opts.map.botTier);
 
     // The grain multiplies into the ground under it. Ground that the map draws into `above`, such as bare dirt, sits over the grain and keeps clean.
     const above = new Graphics();
@@ -259,7 +251,7 @@ export class Game {
     const blobLayer = new Container();
     blobLayer.addChild(this.player.container);
     // Zen is a solo cleanup — no rivals, no hazards, no clock (M5).
-    const roster = rosterForLeague(opts.league);
+    const roster = rosterForTier(opts.map.botTier);
     for (let i = 0; i < (opts.zen ? 0 : BOT_COUNT); i++) {
       const spec = roster[i % roster.length];
       const ang = (i / BOT_COUNT) * Math.PI * 2 + this.rng.range(-0.3, 0.3);
@@ -581,7 +573,7 @@ export class Game {
   private absorbTrash(blob: Blob, item: TrashItem, worldAngle: number): void {
     const prevMult = comboMult(blob.combo);
     blob.absorb(item.mass, item.sprite.texture, worldAngle);
-    // Bots' combos cap per league; the player can always chain to ×5.
+    // Bots' combos cap per bot tier; the player can always chain to ×5.
     const mult = blob.isPlayer
       ? comboMult(blob.combo)
       : Math.min(this.tuning.comboCap, comboMult(blob.combo));

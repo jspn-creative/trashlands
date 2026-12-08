@@ -21,8 +21,10 @@ export interface MapSpec {
   id: string;
   name: string;
   desc: string;
-  /** Highest league ever reached must be ≥ this to play the map. */
-  unlockLeague: number;
+  /** The map points that unlock the map. Every timed match earns points, and progress.ts holds the scale. */
+  unlockAt: number;
+  /** How sharp the rival bots play here, from 0 to MAX_BOT_TIER in bots.ts. A later map has sharper bots. */
+  botTier: number;
   zoneNames: string[];
   hazards: HazardKind[];
   /** Trash and zones never spawn beyond this x (keeps them off the ocean). */
@@ -46,7 +48,8 @@ export const MAPS: MapSpec[] = [
     id: "junkyard",
     name: "Junkyard Park",
     desc: "The classic — no hazards",
-    unlockLeague: 0,
+    unlockAt: 0,
+    botTier: 0,
     zoneNames: [
       "Picnic Spot",
       "Playground",
@@ -83,8 +86,9 @@ export const MAPS: MapSpec[] = [
   {
     id: "boardwalk",
     name: "Boardwalk Dump",
-    desc: "Waves & seagulls — reach Landfill",
-    unlockLeague: 2,
+    desc: "Waves & seagulls",
+    unlockAt: 10,
+    botTier: 1,
     zoneNames: [
       "Tide Pools",
       "Pier End",
@@ -117,8 +121,9 @@ export const MAPS: MapSpec[] = [
   {
     id: "deepend",
     name: "The Deep End",
-    desc: "Currents & jellyfish — reach Scrapheap",
-    unlockLeague: 3,
+    desc: "Currents & jellyfish",
+    unlockAt: 25,
+    botTier: 2,
     zoneNames: [
       "Coral Garden",
       "Shipwreck",
@@ -143,8 +148,9 @@ export const MAPS: MapSpec[] = [
   {
     id: "junkorbit",
     name: "Junk Orbit",
-    desc: "Asteroids, UFOs & drift — reach Wasteland",
-    unlockLeague: 4,
+    desc: "Asteroids, UFOs & drift",
+    unlockAt: 45,
+    botTier: 3,
     zoneNames: [
       "Satellite Wreck",
       "Debris Belt",
@@ -164,8 +170,9 @@ export const MAPS: MapSpec[] = [
   {
     id: "scrapcity",
     name: "Scrap City",
-    desc: "Compactors & the Golden Dumpster — reach Trashlord",
-    unlockLeague: 5,
+    desc: "Compactors & the Golden Dumpster",
+    unlockAt: 75,
+    botTier: 4,
     zoneNames: [
       "Scrapyard Gate",
       "Loading Dock",

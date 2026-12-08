@@ -19,6 +19,11 @@ body {
 }
 
 .overlay {
+  /* A narrow phone gives the side padding to the plates. */
+  @media (max-width: 380px) {
+    padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right));
+  }
+
   /* Dark edges at the top and the bottom, then a warm glow behind the mascot, then the dark ground. */
   background:
     linear-gradient(to bottom, var(--edge), var(--edge-0) var(--edge-top)),
@@ -66,9 +71,20 @@ body {
   gap: clamp(2px, 0.8dvh, 8px);
 }
 
-/* On a full screen the title rises to the top edge, where the mute button sits. The space above the title never gets smaller than that button. */
+/* On a full screen the title rises to the top edge, where the corner buttons sit. The space above the title never gets smaller than those buttons. */
 #home::before {
   min-height: 40px;
+
+  /* On a landscape phone the title fits between the corner buttons, so the space goes to the rows below. */
+  @media (max-height: 470px) {
+    min-height: 0;
+  }
+}
+
+#home .mascot {
+  @media (max-height: 470px) {
+    min-height: 36px;
+  }
 }
 
 /* The tagline sits between two thin rules that end in a dot. */
@@ -123,6 +139,18 @@ body {
     }
   }
 
+  /* The three small buttons under Play stay on one row on a phone. */
+  &.minor {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    gap: clamp(8px, 2.4vw, 16px);
+
+    & .plate {
+      gap: 0.45em;
+      padding-inline: clamp(10px, 3.2vw, 22px);
+    }
+  }
+
   /* Outside the home screen, the main button of a menu is a little smaller. */
   .overlay:not(#home) & .plate[data-size="hero"] {
     --lip: 7px;
@@ -137,7 +165,7 @@ body {
   }
 }
 
-/* A square plate that holds one icon. The mute button sits in the top right corner of the home screen, and the pause button in the bottom right corner of a match. */
+/* A square plate that holds one icon: the help, settings, and mute buttons of the home screen, and the pause button of a match. */
 .icon-btn.plate {
   --cut: 8px;
   width: 46px;
@@ -156,10 +184,19 @@ body {
   }
 }
 
-.corner-btn {
+/* A row of icon buttons pinned to a top corner of the home screen. */
+.corner-row {
   position: fixed;
   top: max(18px, env(safe-area-inset-top));
   right: max(18px, env(safe-area-inset-right));
+  z-index: 1;
+  display: flex;
+  gap: 10px;
+
+  &[data-side="left"] {
+    right: auto;
+    left: max(18px, env(safe-area-inset-left));
+  }
 }
 
 /* The pause button floats over the match, so it skips the SVG filter, which would join every frame of the canvas. */
@@ -490,6 +527,88 @@ body {
   }
 }
 
+/* The map plate: the map you play, with its number in a lit ring that fills toward the next map unlock. Tapping it on the home screen opens the map picker. The results show the same plate with the points of the match. */
+.map-plate.plate {
+  --cut: 14px;
+  --light-color: #a5e845;
+  /* The ring lights the edge near it, and the face stays dark, as in the concept. */
+  --light-size: 120px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  justify-content: stretch;
+  gap: clamp(12px, 3vw, 20px);
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: min(100%, 500px);
+  min-height: 0;
+  margin-top: clamp(2px, 0.8dvh, 8px);
+  padding: clamp(9px, 1.6dvh, 15px) clamp(14px, 4vw, 22px);
+  text-align: left;
+  text-transform: uppercase;
+  white-space: normal;
+
+  & .ring {
+    --size: clamp(40px, min(11vw, 6.4dvh), 50px);
+  }
+
+  & .mn {
+    display: block;
+    font-size: clamp(17px, min(4.6vw, 2.9dvh), 22px);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  & .md,
+  & .next {
+    display: block;
+    margin-top: 3px;
+    font-size: clamp(12px, min(3.3vw, 2dvh), 14px);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-shadow: none;
+  }
+
+  & .md {
+    color: #c9a55c;
+  }
+
+  & .next {
+    color: #a5c95a;
+
+    & b {
+      color: #e4ff9a;
+      font-weight: 800;
+    }
+  }
+
+  & .chev {
+    width: 1.3em;
+    height: 1.3em;
+    color: #c9b07a;
+  }
+
+  /* On a landscape phone the plate keeps the name and the progress, and drops the description. */
+  @media (max-height: 470px) {
+    & .md {
+      display: none;
+    }
+  }
+
+  /* The plate on the results is not a button. */
+  &:not(button) {
+    grid-template-columns: auto 1fr;
+    width: min(100%, 420px);
+  }
+}
+
+/* Registered so that a ring can fill with a transition. */
+@property --progress {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
 /* A number in a lit lime ring, as on the map plate of the concept. --progress fills the ring clockwise, from 0 to 1. */
 .ring {
   --size: 46px;
@@ -513,8 +632,13 @@ body {
   line-height: 1;
   text-shadow: 0 2px 0 #0d0b09;
   box-shadow:
-    0 0 14px 1px rgb(150 220 60 / calc(0.2 + var(--progress) * 0.35)),
+    0 0 14px 1px rgb(150 220 60 / 0.4),
     inset 0 0 8px rgb(150 220 60 / 0.4);
+  transition: --progress 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 
   & svg {
     width: 50%;
@@ -656,145 +780,3 @@ body {
   }
 }
 
-/* The league ladder and its progress bar. */
-.ladder {
-  display: flex;
-  align-items: center;
-  margin: 2px 0 0;
-
-  & .rung {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    width: clamp(46px, 9vw, 86px);
-
-    & span {
-      font-size: clamp(10px, 1.5vw, 13px);
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: #9d916f;
-      white-space: nowrap;
-    }
-
-    &.current span {
-      color: #c9ec6a;
-    }
-  }
-
-  & .dot {
-    box-sizing: border-box;
-    width: 14px;
-    height: 14px;
-    border: 1.5px solid #84755a;
-    background: #2d2925;
-    rotate: 45deg;
-  }
-
-  & .rung.done .dot {
-    background: #6c7d22;
-    border-color: #a9bf55;
-  }
-
-  & .rung.current .dot {
-    width: 18px;
-    height: 18px;
-    background: #a5e845;
-    border-color: #e4ff9a;
-    box-shadow: 0 0 12px rgb(165 232 69 / 0.75);
-  }
-
-  & .link {
-    width: clamp(10px, 2vw, 22px);
-    height: 2px;
-    margin: 0 -4px 18px;
-    background: #4d4637;
-
-    &.done {
-      background: #6c7d22;
-    }
-  }
-
-  @media (max-height: 360px) {
-    display: none;
-  }
-}
-
-.league-progress {
-  width: min(320px, 70vw);
-
-  & .track {
-    height: 10px;
-    border: 1.5px solid #84755a;
-    background: #15130f;
-    box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.6);
-  }
-
-  & .fill {
-    height: 100%;
-    background: linear-gradient(#c9ec6a, #86c232 60%, #5d8a1f);
-    transition: width 0.6s cubic-bezier(0.22, 1.2, 0.36, 1);
-  }
-
-  & .cap {
-    margin-top: 4px;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: #9d916f;
-
-    & b {
-      color: #f4eed6;
-    }
-  }
-}
-
-#results-league {
-  margin: 4px 0 0;
-  font-size: clamp(16px, 2.4vw, 21px);
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  color: #e3c47a;
-}
-
-.badges {
-  display: flex;
-  gap: 10px;
-  margin-top: 4px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
-.badge.plate {
-  --cut: 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  width: 78px;
-  padding: 10px 4px 8px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-
-  & .i {
-    font-size: 24px;
-    text-shadow: none;
-    filter: grayscale(1);
-    opacity: 0.4;
-  }
-
-  &[data-edge="lit"] .i {
-    filter: none;
-    opacity: 1;
-  }
-}
-
-@media (max-height: 380px) {
-  #xp-home {
-    display: none;
-  }
-}

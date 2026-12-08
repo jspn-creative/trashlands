@@ -1,8 +1,10 @@
 /** Local persistence: IndexedDB with a localStorage fallback (PRD §4.1). */
 
+import { progressFromLeague } from "./progress";
+
 export interface SaveData {
-  league: number;
-  leaguePoints: number;
+  /** Map points from timed matches. They unlock the maps (progress.ts). */
+  progress: number;
   matchesPlayed: number;
   bestScore: number;
   sound: boolean;
@@ -17,8 +19,6 @@ export interface SaveData {
   installDismissed: boolean;
   /** Lifetime XP — unlocks are derived from this total (M3). */
   xp: number;
-  /** Highest league ever reached (drives the badge shelf). */
-  bestLeague: number;
   /** Equipped cosmetics (ids from unlocks.ts; "" = default). */
   skin: string;
   trail: string;
@@ -44,8 +44,7 @@ export interface SaveData {
 }
 
 export const DEFAULT_SAVE: SaveData = {
-  league: 0,
-  leaguePoints: 0,
+  progress: 0,
   matchesPlayed: 0,
   bestScore: 0,
   sound: true,
@@ -56,7 +55,6 @@ export const DEFAULT_SAVE: SaveData = {
   shake: true,
   installDismissed: false,
   xp: 0,
-  bestLeague: 0,
   skin: "",
   trail: "",
   popStyle: "",
@@ -125,7 +123,19 @@ export async function loadSave(): Promise<SaveData> {
     }
   }
   // Merge over defaults so new fields get sane values after updates.
-  return { ...DEFAULT_SAVE, ...(typeof raw === "object" && raw ? raw : {}) };
+  const src = typeof raw === "object" && raw ? (raw as Record<string, unknown>) : {};
+  const save = { ...DEFAULT_SAVE, ...src };
+  upgradeSave(save, src);
+  return save;
+}
+
+/** Saves from before map progress kept a league ladder. Every map that such a save unlocked stays unlocked, and the league fields go away. `src` is the save as it was read or imported. */
+export function upgradeSave(save: SaveData, src: Record<string, unknown>): void {
+  if (typeof src.progress !== "number" && typeof src.bestLeague === "number") save.progress = progressFromLeague(src.bestLeague);
+  const legacy = save as unknown as Record<string, unknown>;
+  delete legacy.league;
+  delete legacy.leaguePoints;
+  delete legacy.bestLeague;
 }
 
 /** Fire-and-forget write; the game never blocks on saving. */

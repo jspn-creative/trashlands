@@ -192,14 +192,6 @@
       margin-top: clamp(4px, 1dvh, 10px);
     }
 
-    .btn-row.drawer {
-      margin-top: clamp(2px, 0.6dvh, 6px);
-    }
-
-    .btn-row.drawer[hidden] {
-      display: none;
-    }
-
     .hint {
       margin: 2px 0 0;
       font-size: clamp(13px, min(1.8vw, 2.1dvh), 16px);
@@ -235,7 +227,7 @@
 
   <svg width="0" height="0" style="position: absolute" aria-hidden="true">
     <symbol id="i-zen" viewBox="0 0 24 24"><ellipse cx="12" cy="18.2" rx="9" ry="3.6" /><ellipse cx="12" cy="11.6" rx="6" ry="2.9" /><ellipse cx="12" cy="6.2" rx="3.6" ry="2.3" /></symbol>
-    <symbol id="i-more" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="3.2" rx="1.6" /><rect x="3" y="10.4" width="18" height="3.2" rx="1.6" /><rect x="3" y="16.3" width="18" height="3.2" rx="1.6" /></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" /></symbol>
     <symbol id="i-locker" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 2.5h6a1 1 0 0 1 1 1v1.7A6 6 0 0 1 20 11v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20v-9a6 6 0 0 1 4-5.8V3.5a1 1 0 0 1 1-1zm1 2V5h4v-.5zM8 12.5v2h8v-2zm0 3.7V19h8v-2.8z" /></symbol>
     <symbol id="i-stats" viewBox="0 0 24 24"><rect x="3" y="13" width="4.5" height="8" rx="1" /><rect x="9.75" y="8" width="4.5" height="13" rx="1" /><rect x="16.5" y="3" width="4.5" height="18" rx="1" /></symbol>
     <symbol id="i-daily" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 2.5a1 1 0 0 1 2 0V4h6V2.5a1 1 0 0 1 2 0V4h1.5A2.5 2.5 0 0 1 21 6.5v12a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-12A2.5 2.5 0 0 1 5.5 4H7zM5 9v9.5c0 .28.22.5.5.5h13a.5.5 0 0 0 .5-.5V9zm7 1.6 1.1 2.2 2.4.35-1.75 1.7.42 2.4L12 16.1l-2.17 1.15.42-2.4-1.75-1.7 2.4-.35z" /></symbol>
@@ -248,7 +240,13 @@
   </svg>
 
   <div id="home" class="overlay">
-    <button id="mute" class="corner-btn icon-btn plate" data-tone="soot" type="button" aria-pressed="false" aria-label="Mute all audio"><svg class="when-loud" aria-hidden="true"><use href="#i-sound" /></svg><svg class="when-muted" aria-hidden="true"><use href="#i-muted" /></svg></button>
+    <div class="corner-row" data-side="left">
+      <button id="open-help" class="icon-btn plate" data-tone="soot" type="button" aria-label="How to play"><svg aria-hidden="true"><use href="#i-help" /></svg></button>
+    </div>
+    <div class="corner-row">
+      <button id="open-settings" class="icon-btn plate" data-tone="soot" type="button" aria-label="Settings"><svg aria-hidden="true"><use href="#i-settings" /></svg></button>
+      <button id="mute" class="icon-btn plate" data-tone="soot" type="button" aria-pressed="false" aria-label="Mute all audio"><svg class="when-loud" aria-hidden="true"><use href="#i-sound" /></svg><svg class="when-muted" aria-hidden="true"><use href="#i-muted" /></svg></button>
+    </div>
     <div class="logo">
       <h1 class="stone-text uppercase" data-text="Trashlands">Trashlands</h1>
       <p class="tagline">You are dirt. Roll. Collect. Grow.</p>
@@ -270,35 +268,28 @@
       </g>
       <path d="M44 60 q7 6 14 0" fill="none" stroke="#4a3418" stroke-width="3" stroke-linecap="round"></path>
     </svg>
-    <div class="ladder" id="ladder-home"></div>
-    <div class="league-progress" id="progress-home">
-      <div class="track">
-        <div class="fill"></div>
-      </div>
-      <div class="cap"></div>
-    </div>
-    <p class="xp-chip chip plate" data-tone="soot" id="xp-home">⭐ 0 XP</p>
+    <button id="map-plate" class="map-plate plate" data-tone="soot" type="button" aria-haspopup="true" aria-controls="mapselect">
+      <span class="ring" id="home-ring" data-plate-light="#a5e845"></span>
+      <span class="map-text"><span class="mn" id="home-map-name"></span><span class="md" id="home-map-desc"></span><span class="next" id="home-map-next"></span></span>
+      <svg class="chev" aria-hidden="true"><use href="#i-next" /></svg>
+    </button>
     <div class="btn-row">
       <button id="play" class="plate" data-size="hero" type="button">Play</button>
       <button id="zen" class="plate" data-tone="soot" type="button"><svg aria-hidden="true"><use href="#i-zen" /></svg>Zen</button>
-      <button id="more" class="plate" data-tone="soot" type="button" aria-expanded="false" aria-controls="more-row"><svg aria-hidden="true"><use href="#i-more" /></svg>More</button>
     </div>
-    <div class="btn-row drawer" id="more-row" hidden>
+    <div class="btn-row minor">
       <button id="open-locker" class="plate" data-tone="soot" type="button"><svg aria-hidden="true"><use href="#i-locker" /></svg>Locker</button>
       <button id="open-stats" class="plate" data-tone="soot" type="button"><svg aria-hidden="true"><use href="#i-stats" /></svg>Stats</button>
       <button id="open-daily" class="plate" data-tone="soot" type="button"><svg aria-hidden="true"><use href="#i-daily" /></svg>Daily</button>
-      <button id="open-help" class="plate" data-tone="soot" type="button"><svg aria-hidden="true"><use href="#i-help" /></svg>Help</button>
-      <button id="open-settings" class="plate" data-tone="soot" type="button"><svg aria-hidden="true"><use href="#i-settings" /></svg>Settings</button>
     </div>
   </div>
 
   <div id="mapselect" class="overlay hidden">
     <h2 class="stone-text uppercase" data-text="Pick a dump">Pick a dump</h2>
-    <p class="tagline" id="mapselect-mode"></p>
+    <p class="tagline" id="mapselect-next"></p>
     <div class="maps" id="maps"></div>
-    <p class="hint">Climb the league ladder to unlock the rest.</p>
+    <p class="hint">Every timed match earns map points, and a higher place earns more. Zen earns none.</p>
     <div class="btn-row">
-      <button id="mapselect-start" class="plate" data-size="hero" type="button">Start</button>
       <button id="mapselect-back" class="plate" data-tone="soot" type="button">← Back</button>
     </div>
   </div>
@@ -310,6 +301,7 @@
       <span class="chip plate" data-tone="soot"><span class="ring danger"></span> It can eat you</span>
     </div>
     <p class="hint">Mouse, WASD, or thumb to steer · 2:00 on the clock · 3 lives · top the board</p>
+    <p class="hint">Every timed match earns map points, and a higher place earns more. Points unlock the next map.</p>
     <p class="hint">Zen mode drops the clock, the lives and the rivals — just roll and clean.</p>
     <p class="hint" id="ios-hint" hidden>
       📱 On iPhone: tap <b>Share → Add to Home Screen</b> to play fullscreen &amp; offline
@@ -362,13 +354,10 @@
     <p id="results-unlock" class="banner plate" data-tone="soot" data-edge="lit" data-accent="lime" hidden></p>
     <p id="results-daily" class="xp-chip chip plate" data-tone="soot" hidden></p>
     <p id="results-achievement" class="banner plate" data-tone="soot" data-edge="lit" data-accent="gold" hidden></p>
-    <p id="results-league"></p>
-    <div class="ladder" id="ladder-results"></div>
-    <div class="league-progress" id="progress-results">
-      <div class="track">
-        <div class="fill"></div>
-      </div>
-      <div class="cap"></div>
+    <p id="results-map" class="banner plate" data-tone="soot" data-edge="lit" data-accent="lime" hidden></p>
+    <div id="results-progress" class="map-plate plate" data-tone="soot">
+      <span class="ring" id="results-ring"></span>
+      <span class="map-text"><span class="mn" id="results-points"></span><span class="next" id="results-next"></span></span>
     </div>
     <div class="btn-row">
       <button id="again" class="plate" data-size="hero" type="button">Play again</button>
@@ -390,7 +379,6 @@
   <div id="stats" class="overlay hidden">
     <h2 class="stone-text uppercase" data-text="Stats">Stats</h2>
     <div class="stat-grid" id="stats-grid"></div>
-    <div class="badges" id="badges"></div>
     <div class="achievements" id="achievements"></div>
     <div class="btn-row">
       <button id="export-save" class="plate" data-tone="soot" type="button">⬆ Export save</button>
@@ -407,8 +395,7 @@
     <h2 class="stone-text uppercase" data-text="Daily run">Daily run</h2>
     <p class="tagline" id="daily-date"></p>
     <p class="xp-chip chip plate" data-tone="soot" id="daily-streak"></p>
-    <p class="hint">Same trash layout for everyone today — retry as many times as you like. Junkyard Park, your current
-      league.</p>
+    <p class="hint">Same trash layout for everyone today on Junkyard Park — retry as many times as you like. Each run earns map points.</p>
     <div class="challenge-list" id="daily-challenges"></div>
     <p class="hint" id="daily-best"></p>
     <div class="btn-row">

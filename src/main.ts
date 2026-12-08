@@ -1,16 +1,16 @@
 import { Application } from "pixi.js";
 import { registerSW } from "virtual:pwa-register";
 import { ACHIEVEMENTS, newlyEarned } from "./game/achievements";
-import { BOT_COUNT, CLASSES, PLAYER_LIVES, STEP } from "./game/config";
+import { CLASSES, PLAYER_LIVES, STEP } from "./game/config";
 import { dailyChallenges, dailySeed, dayKey, prevDayKey } from "./game/daily";
 import { loadGroundDecals } from "./game/decals";
 import { loadGroundTextures } from "./game/groundTexture";
 import { Game, MatchResult } from "./game/game";
 import { Input } from "./game/input";
-import { applyPlacement, LEAGUES, MAX_LEAGUE, PROMOTE_AT } from "./game/league";
 import { mapById, MAPS } from "./game/maps";
 import { Music } from "./game/music";
-import { DEFAULT_SAVE, loadSave, persistSave, SaveData } from "./game/save";
+import { mapUnlocked, nextUnlock, pointsForPlacement } from "./game/progress";
+import { DEFAULT_SAVE, loadSave, persistSave, SaveData, upgradeSave } from "./game/save";
 import { Sound } from "./game/sound";
 import { SKINS, skinSpec, UNLOCKS, unlocked, xpForMatch } from "./game/unlocks";
 import { initPlates } from "./ui/plates";
@@ -86,8 +86,6 @@ async function boot(): Promise<void> {
   const mapSelect = $("mapselect");
   const helpPanel = $("help");
   const settingsPanel = $("settings");
-  const moreRow = $("more-row") as HTMLElement;
-  const moreBtn = $("more") as HTMLButtonElement;
   const pauseBtn = $("pause-btn") as HTMLButtonElement;
   const isOpen = (el: HTMLElement) => !el.classList.contains("hidden");
 
@@ -190,60 +188,62 @@ async function boot(): Promise<void> {
     ($("install") as HTMLButtonElement).hidden = true;
   });
 
-  /** Fill a .ladder stepper + .league-progress bar pair with the current standing. */
-  const renderLadder = (ladderId: string, progressId: string) => {
-    const ladder = $(ladderId);
-    ladder.innerHTML = LEAGUES.map((name, i) => {
-      const state = i < save.league ? "done" : i === save.league ? "current" : "";
-      const link = i > 0 ? `<div class="link ${i <= save.league ? "done" : ""}"></div>` : "";
-      return `${link}<div class="rung ${state}"><div class="dot"></div><span>${name}</span></div>`;
-    }).join("");
-
-    const progress = $(progressId);
-    const fill = progress.querySelector<HTMLElement>(".fill")!;
-    const cap = progress.querySelector<HTMLElement>(".cap")!;
-    const pts = Math.min(save.leaguePoints, PROMOTE_AT);
-    fill.style.width = `${(pts / PROMOTE_AT) * 100}%`;
-    cap.innerHTML = save.league >= MAX_LEAGUE ? `<b>${LEAGUES[save.league]}</b> — top of the ladder!` : `<b>${pts}/${PROMOTE_AT} pts</b> to ${LEAGUES[save.league + 1]}`;
+  // The map plate of the home screen: the chosen map, its number in a ring, and how far the player is toward the next map unlock.
+  const currentMap = () => {
+    if (!mapUnlocked(mapById(save.map), save.progress)) save.map = "junkyard";
+    return mapById(save.map);
   };
-  renderLadder("ladder-home", "progress-home");
+  /** Words for the next unlock, such as "7 / 10 to Boardwalk Dump". `unit` goes after the numbers. */
+  const nextText = (unit = "") => {
+    const next = nextUnlock(save.progress);
+    return next.map ? `<b>${next.have} / ${next.need}</b>${unit} to ${next.map.name}` : "Every map unlocked";
+  };
+  const renderHome = () => {
+    const map = currentMap();
+    const ring = $("home-ring");
+    ring.textContent = String(MAPS.indexOf(map) + 1);
+    ring.style.setProperty("--progress", String(nextUnlock(save.progress).fraction));
+    $("home-map-name").textContent = map.name;
+    $("home-map-desc").textContent = map.desc;
+    $("home-map-next").innerHTML = nextText();
+    $("map-plate").setAttribute("aria-label", `${map.name}. ${$("home-map-next").textContent}. Choose another map`);
+  };
+  renderHome();
 
   const updateXp = () => {
-    $("xp-home").textContent = `⭐ ${save.xp.toLocaleString()} XP`;
     $("xp-locker").textContent = `⭐ ${save.xp.toLocaleString()} XP`;
   };
   updateXp();
 
-  // Map selector
-  const mapUnlocked = (id: string) => save.bestLeague >= mapById(id).unlockLeague;
+  // Map picker: one plate per map. Tapping an open map chooses it and goes back home.
   const renderMaps = () => {
-    if (!mapUnlocked(save.map)) save.map = "junkyard";
     const holder = $("maps");
+    const current = currentMap();
+    const next = nextUnlock(save.progress);
     holder.innerHTML = "";
     MAPS.forEach((m, i) => {
-      const open = save.bestLeague >= m.unlockLeague;
+      const open = mapUnlocked(m, save.progress);
       const card = document.createElement("button");
       card.type = "button";
       card.className = "map-card plate";
       card.dataset.tone = "soot";
       card.disabled = !open;
-      card.setAttribute("aria-pressed", String(save.map === m.id));
+      card.setAttribute("aria-pressed", String(m === current));
       const ring = open ? String(i + 1) : `<svg aria-hidden="true"><use href="#i-lock" /></svg>`;
-      card.innerHTML = `<span class="ring">${ring}</span><span><span class="mn">${m.name}</span><span class="md">${open ? m.desc : `Reach ${LEAGUES[m.unlockLeague]} to unlock`}</span></span>`;
+      const fill = open ? 1 : m === next.map ? next.fraction : 0;
+      const line = open ? m.desc : `${m.unlockAt - save.progress} more map points to unlock`;
+      card.innerHTML = `<span class="ring" style="--progress: ${fill}">${ring}</span><span><span class="mn">${m.name}</span><span class="md">${line}</span></span>`;
       if (open) {
         card.addEventListener("click", () => {
-          // Tapping the map you're already on is the express lane into the match.
-          if (save.map === m.id) {
-            startMatch(pendingZen);
-            return;
-          }
           save.map = m.id;
           persistSave(save);
-          renderMaps();
+          renderHome();
+          closePanel(mapSelect);
         });
       }
       holder.appendChild(card);
     });
+    $("mapselect-next").innerHTML = nextText(" map points");
     initPlates(holder);
   };
 
@@ -300,10 +300,10 @@ async function boot(): Promise<void> {
   // Stats
   /** One small soot card of a stat grid. */
   const statCard = ([k, v]: string[]) => `<div class="stat-card plate" data-tone="soot" data-relief="shadows"><div class="k">${k}</div><div class="v">${v}</div></div>`;
-  const BADGE_ICONS = ["🌱", "🚮", "🗑️", "⚙️", "☠️", "👑"];
   const renderStats = () => {
     const rows = [
       ["Matches played", String(save.matchesPlayed)],
+      ["Maps unlocked", `${MAPS.filter((m) => mapUnlocked(m, save.progress)).length} / ${MAPS.length}`],
       ["Best score", save.bestScore.toLocaleString()],
       ["Total XP", save.xp.toLocaleString()],
       ["Trash eaten", save.statTrash.toLocaleString()],
@@ -314,7 +314,6 @@ async function boot(): Promise<void> {
       ["Biggest blob", CLASSES[save.statBiggestClass - 1].name],
     ];
     $("stats-grid").innerHTML = rows.map(statCard).join("");
-    $("badges").innerHTML = LEAGUES.map((name, i) => `<div class="badge plate" data-tone="soot" data-relief="shadows" data-accent="gold"${i <= save.bestLeague ? ' data-edge="lit"' : ""}><span class="i">${BADGE_ICONS[i]}</span>${name}</div>`).join("");
 
     $("achievements").innerHTML = ACHIEVEMENTS.map((a) => {
       const earned = save.achievementsUnlocked.includes(a.id);
@@ -352,13 +351,6 @@ async function boot(): Promise<void> {
     el.classList.add("hidden");
     home.classList.remove("hidden");
   };
-
-  // Overflow drawer behind the More button, so home stays a single button row.
-  const setMoreOpen = (open: boolean) => {
-    moreRow.hidden = !open;
-    moreBtn.setAttribute("aria-expanded", String(open));
-  };
-  moreBtn.addEventListener("click", () => setMoreOpen(moreRow.hidden));
 
   $("open-help").addEventListener("click", () => openPanel(helpPanel));
   $("help-back").addEventListener("click", () => closePanel(helpPanel));
@@ -407,6 +399,7 @@ async function boot(): Promise<void> {
           (save as unknown as Record<string, unknown>)[key] = src[key];
         }
       }
+      upgradeSave(save, src);
       persistSave(save);
       sound.popStyle = unlocked(save.popStyle, save.xp) ? save.popStyle : "";
       save.soundVolume = clampStep(save.soundVolume);
@@ -417,7 +410,7 @@ async function boot(): Promise<void> {
       musicToggle.checked = save.music;
       shakeToggle.checked = save.shake;
       renderSliders();
-      renderLadder("ladder-home", "progress-home");
+      renderHome();
       updateXp();
       renderStats();
     } catch {
@@ -452,8 +445,6 @@ async function boot(): Promise<void> {
   // Zen, daily, or match — remembered so "Restart"/"Play Again" repeat the same mode (M5, M10).
   let zenMode = false;
   let dailyMode = false;
-  /** Which mode the map picker is currently choosing a map for. */
-  let pendingZen = false;
 
   const hideOverlays = () => {
     for (const el of [home, results, pauseOverlay, locker, statsPanel, dailyPanel, mapSelect, helpPanel, settingsPanel]) {
@@ -461,12 +452,8 @@ async function boot(): Promise<void> {
     }
   };
 
-  // Play and Zen both land here first; the map list moved off home so the menu fits a landscape phone.
-  const openMapSelect = (zen: boolean) => {
-    pendingZen = zen;
-    $("mapselect-mode").textContent = zen ? "🧘 Zen — no clock, no rivals, just cleaning" : `🏆 League match — 2:00 · ${PLAYER_LIVES} lives · ${BOT_COUNT} rivals`;
+  const openMapSelect = () => {
     renderMaps();
-    setMoreOpen(false);
     openPanel(mapSelect);
   };
 
@@ -477,12 +464,11 @@ async function boot(): Promise<void> {
     hideOverlays();
     game?.destroy();
     game = new Game(app, input, sound, {
-      league: save.league,
       seed: (Math.random() * 0x7fffffff) >>> 0,
       shakeEnabled: save.shake,
       skin: skinSpec(save.skin, save.xp),
       trail: unlocked(save.trail, save.xp) ? save.trail : "",
-      map: mapById(mapId ?? (mapUnlocked(save.map) ? save.map : "junkyard")),
+      map: mapId ? mapById(mapId) : currentMap(),
       zen,
       onEnd: showResults,
     });
@@ -499,7 +485,6 @@ async function boot(): Promise<void> {
     hideOverlays();
     game?.destroy();
     game = new Game(app, input, sound, {
-      league: save.league,
       seed: dailySeed(dayKey()),
       shakeEnabled: save.shake,
       skin: skinSpec(save.skin, save.xp),
@@ -520,8 +505,7 @@ async function boot(): Promise<void> {
     // Results sits after home in the DOM, so leaving it visible paints over the menu.
     hideOverlays();
     pauseBtn.style.display = "none";
-    renderLadder("ladder-home", "progress-home");
-    setMoreOpen(false);
+    renderHome();
     music.setDucked(false);
     music.play("main");
     home.classList.remove("hidden");
@@ -533,18 +517,19 @@ async function boot(): Promise<void> {
     music.play("main");
     save.matchesPlayed++;
 
-    // Zen doesn't touch the ladder or best score; competitive matches do.
+    // Zen doesn't touch map points or the best score; a timed match does, whatever the place.
     const prevBest = save.bestScore;
-    let ladder = null;
+    const prevProgress = save.progress;
+    const gainedPoints = r.zen ? 0 : pointsForPlacement(r.placement);
     if (!r.zen) {
       save.bestScore = Math.max(save.bestScore, r.score);
-      ladder = applyPlacement(save.league, save.leaguePoints, r.placement);
-      save.league = ladder.league;
-      save.leaguePoints = ladder.points;
-      save.bestLeague = Math.max(save.bestLeague, ladder.league);
+      save.progress += gainedPoints;
     }
+    // A map that this match unlocked becomes the chosen map, so the home screen shows it.
+    const newMaps = MAPS.filter((m) => !mapUnlocked(m, prevProgress) && mapUnlocked(m, save.progress));
+    if (newMaps.length > 0) save.map = newMaps[newMaps.length - 1].id;
 
-    // XP + lifetime stats (M3). Zen earns at half rate so the ladder matters.
+    // XP + lifetime stats (M3). Zen earns at half rate.
     const gainedXp = r.zen ? Math.max(5, Math.round(r.score / 16) + r.zonesCleaned * 10) : xpForMatch(r);
     const prevXp = save.xp;
     save.xp += gainedXp;
@@ -643,17 +628,23 @@ async function boot(): Promise<void> {
     ];
     $("results-stats").innerHTML = stats.map(statCard).join("");
 
-    // League standing is match-only; zen hides the whole ladder block.
-    $("results-league").style.display = r.zen ? "none" : "";
-    $("ladder-results").style.display = r.zen ? "none" : "";
-    ($("progress-results") as HTMLElement).style.display = r.zen ? "none" : "";
-    if (ladder) {
-      const sign = ladder.delta >= 0 ? "+" : "";
-      let leagueMsg = `${sign}${ladder.delta} league pts`;
-      if (ladder.promoted) leagueMsg = `⬆ Promoted to ${LEAGUES[ladder.league]}!`;
-      if (ladder.demoted) leagueMsg = `⬇ Demoted to ${LEAGUES[ladder.league]} (${sign}${ladder.delta} pts)`;
-      $("results-league").textContent = leagueMsg;
-      renderLadder("ladder-results", "progress-results");
+    // Map progress is for timed matches only; zen hides it. The ring fills from where it stood before the match.
+    const mapBanner = $("results-map");
+    mapBanner.hidden = newMaps.length === 0;
+    mapBanner.textContent = `New map unlocked: ${newMaps.map((m) => m.name).join(" + ")}!`;
+    const progressPlate = $("results-progress");
+    progressPlate.hidden = r.zen;
+    if (!r.zen) {
+      const before = nextUnlock(prevProgress);
+      const after = nextUnlock(save.progress);
+      const ring = $("results-ring");
+      const unlocked = newMaps[newMaps.length - 1];
+      $("results-points").textContent = `+${gainedPoints} map points`;
+      $("results-next").innerHTML = nextText();
+      // After an unlock the ring shows the new map and fills up. Otherwise it fills toward the next map.
+      ring.textContent = String(unlocked ? MAPS.indexOf(unlocked) + 1 : after.number);
+      ring.style.setProperty("--progress", String(unlocked ? 0 : before.fraction));
+      window.setTimeout(() => ring.style.setProperty("--progress", String(unlocked ? 1 : after.fraction)), 450);
     }
 
     ($("install") as HTMLButtonElement).hidden = !(installEvent && save.matchesPlayed >= 2 && !save.installDismissed);
@@ -673,9 +664,9 @@ async function boot(): Promise<void> {
     }
   };
 
-  $("play").addEventListener("click", () => openMapSelect(false));
-  $("zen").addEventListener("click", () => openMapSelect(true));
-  $("mapselect-start").addEventListener("click", () => startMatch(pendingZen));
+  $("play").addEventListener("click", () => startMatch(false));
+  $("zen").addEventListener("click", () => startMatch(true));
+  $("map-plate").addEventListener("click", openMapSelect);
   $("mapselect-back").addEventListener("click", () => closePanel(mapSelect));
   $("daily-play").addEventListener("click", startDaily);
   $("again").addEventListener("click", () => (dailyMode ? startDaily() : startMatch(zenMode)));
@@ -701,16 +692,12 @@ async function boot(): Promise<void> {
       return;
     }
     if (e.code !== "Enter" && e.code !== "Space") return;
-    // Enter/Space confirms the highlighted map; elsewhere in a sub-panel it does nothing.
-    if (isOpen(mapSelect)) {
-      startMatch(pendingZen);
-      return;
-    }
+    // In a sub-panel, Enter and Space do nothing.
     if (subPanels.some(isOpen)) return;
     if (isOpen(pauseOverlay)) togglePause();
-    // From results, repeat the last mode; from home, go pick a map.
+    // From results, repeat the last mode; from home, play a timed match on the chosen map.
     else if (isOpen(results)) dailyMode ? startDaily() : startMatch(zenMode);
-    else if (isOpen(home)) openMapSelect(false);
+    else if (isOpen(home)) startMatch(false);
   });
 
   // Auto-pause when the tab goes to the background mid-match.
@@ -731,7 +718,6 @@ async function boot(): Promise<void> {
     music.enabled = false;
     hideOverlays();
     game = new Game(app, input, sound, {
-      league: 0,
       seed: Number(q.get("seed") ?? 1),
       // Shake jitter is unseeded.
       shakeEnabled: false,
