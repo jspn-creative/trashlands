@@ -50,7 +50,7 @@ interface Particle {
 const PARTICLE_COLORS = [0xe8c97a, 0x8fd0e8, 0x9aa3c9, 0x8fbf8f];
 
 const POPUP_STYLE = new TextStyle({
-  fontFamily: ["Baloo 2", "Verdana", "sans-serif"],
+  fontFamily: ["Saira Condensed", "Arial Narrow", "sans-serif"],
   fontSize: 20,
   fontWeight: "800",
   fill: 0xfff3b0,
@@ -58,7 +58,7 @@ const POPUP_STYLE = new TextStyle({
 });
 
 const LABEL_STYLE = new TextStyle({
-  fontFamily: ["Baloo 2", "Verdana", "sans-serif"],
+  fontFamily: ["Saira Condensed", "Arial Narrow", "sans-serif"],
   fontSize: 13.5,
   fontWeight: "600",
   fill: 0xf2e9e4,
@@ -1131,7 +1131,7 @@ function buildZoneView(zone: Zone): ZoneView {
   const name = new Text({
     text: zone.name.toUpperCase(),
     style: new TextStyle({
-      fontFamily: ["Baloo 2", "Verdana", "sans-serif"],
+      fontFamily: ["Saira Condensed", "Arial Narrow", "sans-serif"],
       fontSize: 30,
       fontWeight: "800",
       letterSpacing: 2,
@@ -1148,7 +1148,7 @@ function buildZoneView(zone: Zone): ZoneView {
   const count = new Text({
     text: `${zone.remaining} left`,
     style: new TextStyle({
-      fontFamily: ["Baloo 2", "Verdana", "sans-serif"],
+      fontFamily: ["Saira Condensed", "Arial Narrow", "sans-serif"],
       fontSize: 20,
       fontWeight: "600",
       fill: 0xd8e8c9,

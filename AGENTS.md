@@ -30,6 +30,28 @@ When the user wonders whether something will look better, show them. The dev ser
 - `src/game/trash.ts` and `src/game/blob.ts` draw the trash and the blobs. Trash is baked to textures and drawn as sprites.
 - `.planning/ground-variations.md` lists the grain textures of Junkyard Park. `.planning/concepts/` holds earlier art direction.
 
+## The menus
+
+The menus are HTML over the game canvas. The player uses a phone or a tablet most of the time, so judge a menu change at phone size first. The user said this on 2026-12-07.
+
+- `src/ui/plates.css` draws the stone plates and the stone title. `src/ui/menu.css` places them on every screen, sets the fonts, and makes each card, chip, and control a soot plate. `src/ui/plates.ts` adds the two light effects. `index.html` holds only the page frame and the overlay layout.
+- A browser without CSS `random()`, which includes Safari, gets its plate shapes from `initPlates()`. Call `initPlates(container)` after code adds plates to the page, or every new plate in Safari has the same shape.
+- A grid of many cards uses `data-relief="shadows"`, which skips the SVG filter. `data-edge="lit"` lights the whole edge of a plate, for a chosen or finished item.
+- `/dev/plates.html` on the dev server is the scratch page for the plates. It shows the apoc look and the cityline look side by side. The game uses the apoc look. The user asked on 2026-12-07 to keep the page with both looks, so keep it working when `plates.css` changes.
+- The user chose the fonts on 2026-12-07: Saira Condensed for the menus and for the text inside the game, and Anton for the title. `menu.css` imports them, and only those ship. `boot()` in `src/main.ts` waits for Saira Condensed, because Pixi draws its text into a texture one time.
+- `?font=<name>` and `?title=<name>` load another menu font or title font on the dev server. `src/ui/fonts.ts` holds the lists. The other fonts are dev dependencies, and `main.ts` and `dev/plates.html` import `fonts.ts` only when `import.meta.env.DEV` is true, so a build holds none of them. Keep it that way when you add a font.
+- Safari on an iPhone or an iPad has no `border-shape`. It gets the fallback at the end of `plates.css`: corners cut with `corner-shape`, no chips, and the same lighting. Look at a menu change in WebKit and in Chromium. Found in December 2026 with WebKit 27.2.
+- A browser tests a click against the shape of `border-shape`. A button that moves when you press it loses a click near the edge that it moved away from. `plates.css` keeps the edge light layer in the old place during a press to catch that click.
+- The SVG lighting filter measures slopes in device pixels. One `surfaceScale` looks twice as strong on a 1x screen as on a 2x screen, and WebKit needs about 2.3 times the value that Chromium needs. `plates.css` holds one copy of the filter for each case. A screenshot of a zoomed page shows weaker lighting than the real page, so judge the lighting at zoom 1.
+- Safari draws the noise of an SVG background picture at 1x. Draw a fine texture at twice its size and show it at half.
+- Put a hover style inside `@media (hover: hover)`. On a touch screen a hover style sticks after a tap.
+- Do not animate the `box-shadow` of a plate. It repaints the plate and its filter on every frame. Animate `translate`, `scale`, or `opacity`.
+
+What the user said about the look of the menus, in December 2026:
+
+- The game uses the apoc look. The user chose it over the cityline look.
+- The amount of pitting on the regular green button is right. A large button showed more pits because it has more face, so the hero button uses a larger tile of specks, `--fleck-size`.
+
 ## Art style
 
 Use this style block, word for word, in a prompt for a generated object, sprite sheet, or scene concept. It states what `trash.ts` and `blob.ts` draw on every map.

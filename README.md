@@ -21,6 +21,7 @@ These parameters work only on the dev server. Add them to the address of the gam
 | `asphalt=<name>` | Loads another grain texture for the streets of Scrap City, which are `grit` (the default) and `concrete`. The value `none` draws the streets without a grain texture. Other maps ignore it. |
 | `decals=<name>` | Loads another sheet of small ground sprites. Junkyard Park has `decals` (the default, tufts as brush strokes), `tufts-flat`, and `tufts-outlined`. The value `none` draws the map without them. |
 | `backdrop=<name>` | Loads another far background on a map that has one. Junk Orbit shows a solid rocky planet in front of space by default. `flat` shows space with no planet, and `bands` shows an earlier planet made of colored bands. The value `none` draws space in code, with no picture and no planet. |
+| `font=<name>`, `title=<name>` | Load another font for the menus or for the title. The menu fonts are `saira` (the default, Saira Condensed), `barlow`, `oswald`, and `avenir`. The title fonts are `anton` (the default), `archivo`, `barlow`, `saira`, and `oswald`. Only the two defaults ship. The other fonts are dev dependencies for a comparison. `src/ui/fonts.ts` holds both lists. |
 | `edgeScale=<n>`, `edgeX=<n>` | Fit the grass that grows over the left edge of the Boardwalk planks. `edgeScale` sets the size of the grass shapes against their drawings, 0.35 by default. `edgeX` moves them right onto the boards by that many world units, or left with a negative number, -21 by default. Other maps ignore them. |
 
 Examples:
@@ -32,6 +33,10 @@ Examples:
 - `http://localhost:5173/?grass=soft-blades` starts the game as usual, and Junkyard Park uses the `soft-blades` texture.
 
 `.planning/ground-variations.md` tells where each grain texture and each tuft sheet came from.
+
+## Scratch page for the menu plates
+
+`http://localhost:5173/dev/plates.html` shows the stone plates of the menus outside the game. It shows the apoc look, which the game uses, and the cityline look side by side. You can change the label, the width, the menu font, and the title font, and you can roll new wear. The page works only on the dev server.
 
 ## Options of each map
 

@@ -13,17 +13,10 @@
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <title>Trashlands</title>
   <style>
-    @font-face {
-      font-family: "Baloo 2";
-      src: url("/fonts/baloo2.woff2") format("woff2");
-      font-weight: 400 800;
-      font-display: swap;
-    }
-
     :root {
-      --green: #9be86f;
-      --green-dark: #55803c;
-      --orange: #f4a259;
+      --green: #b6cf3f;
+      --green-dark: #5a6a1c;
+      --orange: #d2a960;
       --ink: #2f2418;
       --cream: #f2e9e4;
       --muted: #cbbfae;
@@ -47,7 +40,7 @@
       -webkit-user-select: none;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
-      font-family: "Baloo 2", Verdana, sans-serif;
+      font-family: "Saira Condensed", "Arial Narrow", sans-serif;
     }
 
     body {
@@ -83,64 +76,6 @@
       z-index: 5;
     }
 
-    #pause-btn {
-      position: fixed;
-      right: max(14px, env(safe-area-inset-right));
-      bottom: max(14px, env(safe-area-inset-bottom));
-      width: 52px;
-      height: 52px;
-      border-radius: 50%;
-      border: 3px solid rgba(47, 36, 24, 0.55);
-      background: rgba(242, 233, 228, 0.82);
-      color: var(--ink);
-      font-size: 20px;
-      cursor: pointer;
-      z-index: 6;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 3px 0 rgba(47, 36, 24, 0.45);
-    }
-
-    #pause-btn:active {
-      transform: translateY(2px);
-      box-shadow: 0 1px 0 rgba(47, 36, 24, 0.45);
-    }
-
-    .corner-btn {
-      position: fixed;
-      top: max(18px, env(safe-area-inset-top));
-      right: max(18px, env(safe-area-inset-right));
-      width: 46px;
-      height: 46px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: inherit;
-      font-size: 21px;
-      line-height: 1;
-      border-radius: 50%;
-      color: var(--cream);
-      background: rgba(0, 0, 0, 0.34);
-      border: 2.5px solid rgba(242, 233, 228, 0.3);
-      cursor: pointer;
-      transition: background 0.12s ease, transform 0.09s ease, border-color 0.12s ease;
-    }
-
-    .corner-btn:hover {
-      background: rgba(255, 255, 255, 0.14);
-      transform: translateY(-1px);
-    }
-
-    .corner-btn:active {
-      transform: translateY(1px);
-    }
-
-    .corner-btn[aria-pressed="true"] {
-      border-color: rgba(244, 162, 89, 0.75);
-      color: var(--orange);
-    }
-
     .overlay {
       position: fixed;
       top: 0;
@@ -155,29 +90,18 @@
       gap: clamp(5px, 1.1dvh, 10px);
       color: var(--cream);
       text-align: center;
-      transition: opacity 0.35s ease;
       z-index: 10;
-      background:
-        linear-gradient(to bottom, var(--edge), var(--edge-0) var(--edge-top)),
-        linear-gradient(to top, var(--edge), var(--edge-0) var(--edge-bottom)),
-        radial-gradient(ellipse 90% 70% at 50% 30%, rgba(84, 64, 38, 0.55), transparent 70%),
-        radial-gradient(ellipse at center, rgba(45, 36, 22, 0.93), var(--edge)),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke='%23f2e9e4' stroke-width='2.5' opacity='0.5'%3E%3Ccircle cx='24' cy='30' r='9'/%3E%3Ccircle cx='24' cy='30' r='4'/%3E%3Crect x='88' y='14' width='16' height='26' rx='5'/%3E%3Cpath d='M92 14l0 -6 8 0 0 6'/%3E%3Cpath d='M40 100c-8 2-14 8-10 16 4 8 18 8 24 2 6-6 2-16-6-18z'/%3E%3Cpath d='M46 98l-3 -8 8 -3'/%3E%3Cpath d='M104 92l14 34M118 92l-14 34M96 104l30 8M96 116l30-8'/%3E%3C/g%3E%3C/svg%3E");
-      background-blend-mode: normal, normal, normal, normal, overlay;
-    }
-
-    .overlay.hidden {
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .overlay {
       overflow-y: auto;
       overscroll-behavior: contain;
       touch-action: pan-y;
       padding:
         max(30px, env(safe-area-inset-top)) max(30px, env(safe-area-inset-right)) max(30px, env(safe-area-inset-bottom)) max(30px, env(safe-area-inset-left));
       box-sizing: border-box;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
     }
 
     .overlay>* {
@@ -212,39 +136,8 @@
       }
     }
 
-    .overlay h1 {
-      margin: 0;
-      font-size: clamp(30px, min(13vw, 12dvh), 132px);
-      text-fit: grow;
-      width: 100%;
-      font-weight: 800;
-      line-height: 1;
-      letter-spacing: 0.03em;
-      color: var(--green);
-      text-shadow:
-        0 2px 0 #64a444,
-        0 4px 0 #4a7a33,
-        0 6px 0 #385c27,
-        0 9px 0 #24391a,
-        0 12px 18px rgba(0, 0, 0, 0.55),
-        0 0 34px rgba(155, 232, 111, 0.28);
-    }
-
-    .overlay h2 {
-      margin: 0;
-      font-size: clamp(26px, min(6.5vw, 7dvh), 64px);
-      font-weight: 800;
-      letter-spacing: 0.03em;
-      color: var(--green);
-      text-shadow: 0 3px 0 #385c27, 0 6px 12px rgba(0, 0, 0, 0.5);
-    }
-
     .tagline {
       margin: 0;
-      font-size: clamp(14px, min(2.6vw, 2.9dvh), 26px);
-      font-weight: 600;
-      color: var(--orange);
-      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
     }
 
     /* Claims all leftover vertical room, then freezes at its max and hands the remainder back to the bookends. */
@@ -279,115 +172,6 @@
       }
     }
 
-    .ladder {
-      display: flex;
-      align-items: center;
-      gap: 0;
-      margin: 2px 0 0;
-    }
-
-    .ladder .rung {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      width: clamp(46px, 9vw, 86px);
-    }
-
-    .ladder .dot {
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: rgba(242, 233, 228, 0.16);
-      border: 2.5px solid rgba(242, 233, 228, 0.3);
-      box-sizing: border-box;
-    }
-
-    .ladder .rung.done .dot {
-      background: var(--green-dark);
-      border-color: var(--green-dark);
-    }
-
-    .ladder .rung.current .dot {
-      width: 22px;
-      height: 22px;
-      background: var(--green);
-      border-color: #e6ffcf;
-      box-shadow: 0 0 14px rgba(155, 232, 111, 0.75);
-    }
-
-    .ladder .rung span {
-      font-size: clamp(9px, 1.4vw, 12.5px);
-      font-weight: 600;
-      color: var(--muted);
-      white-space: nowrap;
-    }
-
-    .ladder .rung.current span {
-      color: var(--green);
-    }
-
-    .ladder .link {
-      height: 3px;
-      width: clamp(10px, 2vw, 22px);
-      margin: 0 -4px 18px;
-      background: rgba(242, 233, 228, 0.18);
-      border-radius: 2px;
-    }
-
-    .ladder .link.done {
-      background: var(--green-dark);
-    }
-
-    .league-progress {
-      width: min(320px, 70vw);
-    }
-
-    .league-progress .track {
-      height: 12px;
-      border-radius: 8px;
-      background: rgba(0, 0, 0, 0.45);
-      border: 2px solid rgba(242, 233, 228, 0.18);
-      overflow: hidden;
-    }
-
-    .league-progress .fill {
-      height: 100%;
-      border-radius: 6px;
-      background: linear-gradient(180deg, #b8f294, var(--green) 55%, #7cc94f);
-      transition: width 0.6s cubic-bezier(0.22, 1.2, 0.36, 1);
-    }
-
-    .league-progress .cap {
-      margin-top: 4px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--muted);
-    }
-
-    .league-progress .cap b {
-      color: var(--cream);
-    }
-
-    button.primary {
-      font-family: inherit;
-      font-size: clamp(19px, min(3.2vw, 3.4dvh), 32px);
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      color: var(--ink);
-      background: linear-gradient(180deg, #c2f79b, var(--green) 45%, #83d452);
-      border: none;
-      border-radius: 999px;
-      padding: clamp(10px, 1.7dvh, 15px) clamp(32px, 7vw, 64px);
-      cursor: pointer;
-      box-shadow:
-        0 6px 0 var(--green-dark),
-        0 12px 22px rgba(0, 0, 0, 0.45),
-        inset 0 2px 0 rgba(255, 255, 255, 0.55);
-      transition: transform 0.09s ease, box-shadow 0.09s ease;
-      animation: breathe 2.6s ease-in-out infinite;
-    }
-
     @keyframes breathe {
 
       0%,
@@ -400,44 +184,8 @@
       }
     }
 
-    button.primary:hover {
-      transform: translateY(-2px) scale(1.04);
-      animation-play-state: paused;
-    }
-
-    button.primary:active {
-      transform: translateY(4px);
-      box-shadow: 0 2px 0 var(--green-dark), 0 6px 12px rgba(0, 0, 0, 0.4);
-      animation-play-state: paused;
-    }
-
-    button.secondary {
-      font-family: inherit;
-      font-size: clamp(14px, min(2vw, 2.2dvh), 19px);
-      font-weight: 600;
-      color: var(--cream);
-      background: rgba(255, 255, 255, 0.08);
-      border: 2.5px solid rgba(242, 233, 228, 0.35);
-      border-radius: 999px;
-      padding: clamp(8px, 1.3dvh, 10px) clamp(18px, 3.4vw, 30px);
-      cursor: pointer;
-      transition: background 0.12s ease, transform 0.09s ease;
-    }
-
-    button.secondary:hover {
-      background: rgba(255, 255, 255, 0.16);
-      transform: translateY(-1px);
-    }
-
-    button.secondary[aria-expanded="true"] {
-      background: rgba(155, 232, 111, 0.16);
-      border-color: var(--green);
-      color: var(--green);
-    }
-
     .btn-row {
       display: flex;
-      gap: clamp(8px, 1.6vw, 14px);
       align-items: center;
       flex-wrap: wrap;
       justify-content: center;
@@ -452,439 +200,13 @@
       display: none;
     }
 
-    .legend {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-
-    .legend .chip {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13.5px;
-      font-weight: 600;
-      color: var(--muted);
-      background: rgba(0, 0, 0, 0.32);
-      border-radius: 999px;
-      padding: 7px 16px;
-    }
-
-    .legend .ring {
-      width: 15px;
-      height: 15px;
-      border-radius: 50%;
-      box-sizing: border-box;
-    }
-
-    .legend .ring.eat {
-      border: 3.5px solid #8fe86f;
-      background: rgba(143, 232, 111, 0.25);
-    }
-
-    .legend .ring.danger {
-      border: 3.5px solid #ff5b4d;
-      background: rgba(255, 91, 77, 0.25);
-    }
-
-    .toggles {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-
-    .toggles label {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      cursor: pointer;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--muted);
-      background: rgba(0, 0, 0, 0.32);
-      border-radius: 999px;
-      padding: 8px 18px;
-    }
-
-    .toggles input {
-      accent-color: var(--green);
-    }
-
-    .sliders {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-
-    .slider-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--muted);
-      background: rgba(0, 0, 0, 0.32);
-      border-radius: 16px;
-      padding: 8px 18px;
-      cursor: pointer;
-    }
-
-    .slider-row input[type="range"] {
-      width: min(160px, 40vw);
-      accent-color: var(--green);
-      cursor: pointer;
-    }
-
-    .slider-row .val {
-      min-width: 2ch;
-      text-align: right;
-      color: var(--cream);
-      font-weight: 800;
-    }
-
-    .slider-row.disabled {
-      opacity: 0.45;
-    }
-
-    .slider-row.disabled input[type="range"] {
-      cursor: not-allowed;
-    }
-
-    .stat-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(130px, 180px));
-      gap: 8px;
-      margin: 4px 0 0;
-    }
-
-    .stat-card {
-      background: rgba(0, 0, 0, 0.34);
-      border: 2px solid rgba(242, 233, 228, 0.14);
-      border-radius: 14px;
-      padding: 8px 12px;
-    }
-
-    .stat-card .k {
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--muted);
-    }
-
-    .stat-card .v {
-      font-size: clamp(17px, 3vw, 24px);
-      font-weight: 800;
-      color: var(--cream);
-      line-height: 1.15;
-    }
-
-    #results-league {
-      margin: 4px 0 0;
-      font-size: clamp(16px, 2.4vw, 21px);
-      font-weight: 800;
-      color: var(--orange);
-    }
-
     .hint {
       margin: 2px 0 0;
-      font-size: clamp(12.5px, min(1.7vw, 2dvh), 15.5px);
+      font-size: clamp(13px, min(1.8vw, 2.1dvh), 16px);
       font-weight: 600;
       color: var(--muted);
       max-width: 36em;
       padding: 0 12px;
-    }
-
-    .maps {
-      display: flex;
-      gap: 10px;
-      margin-top: 4px;
-      flex-wrap: wrap;
-      justify-content: center;
-      max-width: min(96vw, 860px);
-    }
-
-    .map-card {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      box-sizing: border-box;
-      min-width: 150px;
-      max-width: 240px;
-      flex: 1 1 160px;
-      padding: clamp(8px, 1.4dvh, 14px) 14px;
-      background: rgba(0, 0, 0, 0.32);
-      border: 2.5px solid rgba(242, 233, 228, 0.16);
-      border-radius: 14px;
-      cursor: pointer;
-      text-align: center;
-      transition: border-color 0.12s ease, transform 0.09s ease, background 0.12s ease;
-    }
-
-    .map-card:hover {
-      transform: translateY(-1px);
-      background: rgba(255, 255, 255, 0.07);
-    }
-
-    .map-card.selected {
-      border-color: var(--green);
-      background: rgba(155, 232, 111, 0.1);
-    }
-
-    .map-card.locked {
-      cursor: default;
-      opacity: 0.55;
-    }
-
-    .map-card.locked:hover {
-      transform: none;
-      background: rgba(0, 0, 0, 0.32);
-    }
-
-    .map-card .mn {
-      font-size: 15.5px;
-      font-weight: 800;
-      color: var(--cream);
-    }
-
-    .map-card.selected .mn {
-      color: var(--green);
-    }
-
-    .map-card .md {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-    }
-
-    .xp-chip {
-      margin: 2px 0 0;
-      font-size: 14.5px;
-      font-weight: 800;
-      color: #ffd36b;
-      background: rgba(0, 0, 0, 0.32);
-      border-radius: 999px;
-      padding: 6px 16px;
-    }
-
-    #results-xp {
-      margin: 4px 0 0;
-      font-size: clamp(15px, 2.2vw, 19px);
-      font-weight: 800;
-      color: #ffd36b;
-    }
-
-    #results-unlock {
-      margin: 4px 0 0;
-      font-size: clamp(15px, 2.2vw, 19px);
-      font-weight: 800;
-      color: var(--green);
-      background: rgba(155, 232, 111, 0.12);
-      border: 2px solid rgba(155, 232, 111, 0.4);
-      border-radius: 999px;
-      padding: 8px 22px;
-      animation: breathe 2.2s ease-in-out infinite;
-    }
-
-    .locker-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 168px));
-      justify-content: center;
-      gap: 10px;
-      margin: 6px 0 2px;
-      max-width: min(92vw, 740px);
-    }
-
-    .unlock-card {
-      background: rgba(0, 0, 0, 0.34);
-      border: 2.5px solid rgba(242, 233, 228, 0.14);
-      border-radius: 16px;
-      padding: 12px 10px 10px;
-      cursor: pointer;
-      transition: transform 0.09s ease, border-color 0.12s ease;
-    }
-
-    .unlock-card:hover {
-      transform: translateY(-2px);
-    }
-
-    .unlock-card.equipped {
-      border-color: var(--green);
-      background: rgba(155, 232, 111, 0.1);
-    }
-
-    .unlock-card.locked {
-      cursor: default;
-      opacity: 0.55;
-    }
-
-    .unlock-card .swatch {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      margin: 0 auto 6px;
-      border: 3px solid rgba(0, 0, 0, 0.35);
-      box-shadow: inset -4px -6px 0 rgba(0, 0, 0, 0.18);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 22px;
-    }
-
-    .unlock-card .n {
-      font-size: 15px;
-      font-weight: 800;
-      color: var(--cream);
-    }
-
-    .unlock-card .kind {
-      font-size: 10.5px;
-      font-weight: 800;
-      letter-spacing: 0.12em;
-      color: var(--orange);
-      text-transform: uppercase;
-    }
-
-    .unlock-card .d {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      line-height: 1.25;
-      margin: 3px 0 6px;
-    }
-
-    .unlock-card .s {
-      font-size: 12.5px;
-      font-weight: 800;
-      color: var(--green);
-    }
-
-    .unlock-card.locked .s {
-      color: var(--muted);
-    }
-
-    .challenge-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin: 6px 0 2px;
-      width: min(92vw, 420px);
-    }
-
-    .challenge {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-align: left;
-      background: rgba(0, 0, 0, 0.34);
-      border: 2px solid rgba(242, 233, 228, 0.14);
-      border-radius: 12px;
-      padding: 9px 16px;
-      font-size: 14.5px;
-      font-weight: 600;
-      color: var(--cream);
-    }
-
-    .challenge .c-check {
-      font-size: 17px;
-      font-weight: 800;
-      color: var(--muted);
-      flex-shrink: 0;
-    }
-
-    .challenge.done {
-      border-color: rgba(155, 232, 111, 0.5);
-      background: rgba(155, 232, 111, 0.1);
-    }
-
-    .challenge.done .c-check {
-      color: var(--green);
-    }
-
-    .badges {
-      display: flex;
-      gap: 10px;
-      margin-top: 4px;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-
-    .badge {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      width: 74px;
-      padding: 10px 4px 8px;
-      background: rgba(0, 0, 0, 0.34);
-      border: 2px solid rgba(242, 233, 228, 0.14);
-      border-radius: 14px;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--muted);
-    }
-
-    .badge .i {
-      font-size: 24px;
-      filter: grayscale(1);
-      opacity: 0.4;
-    }
-
-    .badge.earned {
-      border-color: rgba(242, 193, 78, 0.55);
-    }
-
-    .badge.earned .i {
-      filter: none;
-      opacity: 1;
-    }
-
-    .badge.earned {
-      color: var(--cream);
-    }
-
-    .achievements {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 168px));
-      justify-content: center;
-      gap: 10px;
-      margin: 4px 0;
-      max-width: min(92vw, 740px);
-    }
-
-    .ach-card {
-      background: rgba(0, 0, 0, 0.34);
-      border: 2.5px solid rgba(242, 233, 228, 0.14);
-      border-radius: 16px;
-      padding: 12px 10px 10px;
-      opacity: 0.45;
-      filter: grayscale(1);
-    }
-
-    .ach-card.earned {
-      opacity: 1;
-      filter: none;
-      border-color: rgba(242, 193, 78, 0.55);
-    }
-
-    .ach-card .i {
-      font-size: 26px;
-      margin-bottom: 4px;
-    }
-
-    .ach-card .n {
-      font-size: 14px;
-      font-weight: 800;
-      color: var(--cream);
-    }
-
-    .ach-card .d {
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--muted);
-      line-height: 1.25;
-      margin-top: 3px;
     }
 
     @media (max-height: 470px) {
@@ -895,30 +217,6 @@
         padding-bottom: max(14px, env(safe-area-inset-bottom));
         gap: 4px;
       }
-
-      .overlay h1 {
-        font-size: clamp(28px, min(13vw, 10dvh), 132px);
-      }
-
-      .league-progress .cap {
-        font-size: 12px;
-      }
-
-      .stat-grid {
-        grid-template-columns: repeat(3, minmax(104px, 160px));
-      }
-    }
-
-    @media (max-height: 380px) {
-      #xp-home {
-        display: none;
-      }
-    }
-
-    @media (max-height: 360px) {
-      .ladder {
-        display: none;
-      }
     }
 
     /* Utilities */
@@ -926,17 +224,33 @@
       text-transform: uppercase;
     }
   </style>
+  <link rel="stylesheet" href="/src/ui/plates.css" />
+  <link rel="stylesheet" href="/src/ui/menu.css" />
 </head>
 
 <body>
   <div id="app"></div>
   <div id="vignette"></div>
-  <button id="pause-btn" type="button" aria-label="Pause">❚❚</button>
+  <button id="pause-btn" class="plate icon-btn" data-tone="soot" data-relief="shadows" type="button" aria-label="Pause"><svg aria-hidden="true"><use href="#i-pause" /></svg></button>
+
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <symbol id="i-zen" viewBox="0 0 24 24"><ellipse cx="12" cy="18.2" rx="9" ry="3.6" /><ellipse cx="12" cy="11.6" rx="6" ry="2.9" /><ellipse cx="12" cy="6.2" rx="3.6" ry="2.3" /></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="3.2" rx="1.6" /><rect x="3" y="10.4" width="18" height="3.2" rx="1.6" /><rect x="3" y="16.3" width="18" height="3.2" rx="1.6" /></symbol>
+    <symbol id="i-locker" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 2.5h6a1 1 0 0 1 1 1v1.7A6 6 0 0 1 20 11v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20v-9a6 6 0 0 1 4-5.8V3.5a1 1 0 0 1 1-1zm1 2V5h4v-.5zM8 12.5v2h8v-2zm0 3.7V19h8v-2.8z" /></symbol>
+    <symbol id="i-stats" viewBox="0 0 24 24"><rect x="3" y="13" width="4.5" height="8" rx="1" /><rect x="9.75" y="8" width="4.5" height="13" rx="1" /><rect x="16.5" y="3" width="4.5" height="18" rx="1" /></symbol>
+    <symbol id="i-daily" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 2.5a1 1 0 0 1 2 0V4h6V2.5a1 1 0 0 1 2 0V4h1.5A2.5 2.5 0 0 1 21 6.5v12a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-12A2.5 2.5 0 0 1 5.5 4H7zM5 9v9.5c0 .28.22.5.5.5h13a.5.5 0 0 0 .5-.5V9zm7 1.6 1.1 2.2 2.4.35-1.75 1.7.42 2.4L12 16.1l-2.17 1.15.42-2.4-1.75-1.7 2.4-.35z" /></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4.6c2.3 0 4 1.5 4 3.5 0 1.6-.9 2.5-1.9 3.2-.8.5-1 .9-1 1.5v.4h-2.3v-.6c0-1.3.6-2.1 1.6-2.8.8-.5 1.2-.9 1.2-1.6 0-.8-.6-1.3-1.6-1.3-1 0-1.7.5-1.9 1.5l-2.2-.5c.4-2 1.9-3.3 4.1-3.3zm-1.3 9.9h2.5v2.4h-2.5z" /></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="3.6" stroke-dasharray="3.7 3.054" /><circle cx="12" cy="12" r="5.6" fill="none" stroke="currentColor" stroke-width="3.2" /></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3.5 9.3h3.7l5-4.3v14l-5-4.3H3.5z" /><path d="M15.2 9a4.2 4.2 0 0 1 0 6M17.8 6.3a8 8 0 0 1 0 11.4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" /></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5.5" y="4" width="4.6" height="16" rx="1" /><rect x="13.9" y="4" width="4.6" height="16" rx="1" /></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2.5a5 5 0 0 1 5 5V10h.5A1.5 1.5 0 0 1 19 11.5v9a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20.5v-9A1.5 1.5 0 0 1 6.5 10H7V7.5a5 5 0 0 1 5-5zm0 2.2a2.8 2.8 0 0 0-2.8 2.8V10h5.6V7.5A2.8 2.8 0 0 0 12 4.7z" /></symbol>
+    <symbol id="i-muted" viewBox="0 0 24 24"><path d="M3.5 9.3h3.7l5-4.3v14l-5-4.3H3.5z" /><path d="M15.6 9.4l5.2 5.2m0-5.2l-5.2 5.2" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" /></symbol>
+  </svg>
 
   <div id="home" class="overlay">
-    <button id="mute" class="corner-btn" type="button" aria-pressed="false" aria-label="Mute all audio">🔊</button>
+    <button id="mute" class="corner-btn icon-btn plate" data-tone="soot" type="button" aria-pressed="false" aria-label="Mute all audio"><svg class="when-loud" aria-hidden="true"><use href="#i-sound" /></svg><svg class="when-muted" aria-hidden="true"><use href="#i-muted" /></svg></button>
     <div class="logo">
-      <h1 class="uppercase">Trashlands</h1>
+      <h1 class="stone-text uppercase" data-text="Trashlands">Trashlands</h1>
       <p class="tagline">You are dirt. Roll. Collect. Grow.</p>
     </div>
     <svg class="mascot" viewBox="0 0 100 100" aria-hidden="true">
@@ -963,39 +277,37 @@
       </div>
       <div class="cap"></div>
     </div>
-    <p class="xp-chip" id="xp-home">⭐ 0 XP</p>
+    <p class="xp-chip chip plate" data-tone="soot" id="xp-home">⭐ 0 XP</p>
     <div class="btn-row">
-      <button id="play" class="primary uppercase" type="button">Play</button>
-      <button id="zen" class="secondary uppercase" type="button">🧘 Zen</button>
-      <button id="more" class="secondary uppercase" type="button" aria-expanded="false" aria-controls="more-row">
-        ☰ More
-      </button>
+      <button id="play" class="plate" data-size="hero" type="button">Play</button>
+      <button id="zen" class="plate" data-tone="soot" type="button"><svg aria-hidden="true"><use href="#i-zen" /></svg>Zen</button>
+      <button id="more" class="plate" data-tone="soot" type="button" aria-expanded="false" aria-controls="more-row"><svg aria-hidden="true"><use href="#i-more" /></svg>More</button>
     </div>
     <div class="btn-row drawer" id="more-row" hidden>
-      <button id="open-locker" class="secondary" type="button">🎽 Locker</button>
-      <button id="open-stats" class="secondary" type="button">📊 Stats</button>
-      <button id="open-daily" class="secondary" type="button">🗓️ Daily</button>
-      <button id="open-help" class="secondary" type="button">❓ Help</button>
-      <button id="open-settings" class="secondary" type="button">⚙️ Settings</button>
+      <button id="open-locker" class="plate" data-tone="soot" type="button"><svg aria-hidden="true"><use href="#i-locker" /></svg>Locker</button>
+      <button id="open-stats" class="plate" data-tone="soot" type="button"><svg aria-hidden="true"><use href="#i-stats" /></svg>Stats</button>
+      <button id="open-daily" class="plate" data-tone="soot" type="button"><svg aria-hidden="true"><use href="#i-daily" /></svg>Daily</button>
+      <button id="open-help" class="plate" data-tone="soot" type="button"><svg aria-hidden="true"><use href="#i-help" /></svg>Help</button>
+      <button id="open-settings" class="plate" data-tone="soot" type="button"><svg aria-hidden="true"><use href="#i-settings" /></svg>Settings</button>
     </div>
   </div>
 
   <div id="mapselect" class="overlay hidden">
-    <h2 class="uppercase">Pick a dump</h2>
+    <h2 class="stone-text uppercase" data-text="Pick a dump">Pick a dump</h2>
     <p class="tagline" id="mapselect-mode"></p>
     <div class="maps" id="maps"></div>
     <p class="hint">Climb the league ladder to unlock the rest.</p>
     <div class="btn-row">
-      <button id="mapselect-start" class="primary uppercase" type="button">Start</button>
-      <button id="mapselect-back" class="secondary" type="button">← Back</button>
+      <button id="mapselect-start" class="plate" data-size="hero" type="button">Start</button>
+      <button id="mapselect-back" class="plate" data-tone="soot" type="button">← Back</button>
     </div>
   </div>
 
   <div id="help" class="overlay hidden">
-    <h2 class="uppercase">How to play</h2>
+    <h2 class="stone-text uppercase" data-text="How to play">How to play</h2>
     <div class="legend">
-      <span class="chip"><span class="ring eat"></span> You can eat it</span>
-      <span class="chip"><span class="ring danger"></span> It can eat you</span>
+      <span class="chip plate" data-tone="soot"><span class="ring eat"></span> You can eat it</span>
+      <span class="chip plate" data-tone="soot"><span class="ring danger"></span> It can eat you</span>
     </div>
     <p class="hint">Mouse, WASD, or thumb to steer · 2:00 on the clock · 3 lives · top the board</p>
     <p class="hint">Zen mode drops the clock, the lives and the rivals — just roll and clean.</p>
@@ -1003,24 +315,24 @@
       📱 On iPhone: tap <b>Share → Add to Home Screen</b> to play fullscreen &amp; offline
     </p>
     <div class="btn-row">
-      <button id="help-back" class="secondary" type="button">← Back</button>
+      <button id="help-back" class="plate" data-tone="soot" type="button">← Back</button>
     </div>
   </div>
 
   <div id="settings" class="overlay hidden">
-    <h2 class="uppercase">Settings</h2>
+    <h2 class="stone-text uppercase" data-text="Settings">Settings</h2>
     <div class="toggles">
-      <label><input type="checkbox" id="toggle-sound" checked /> Sound effects</label>
-      <label><input type="checkbox" id="toggle-music" checked /> Music</label>
-      <label><input type="checkbox" id="toggle-shake" checked /> Screen shake</label>
+      <label class="toggle plate" data-tone="soot"><input type="checkbox" id="toggle-sound" checked /> Sound effects</label>
+      <label class="toggle plate" data-tone="soot"><input type="checkbox" id="toggle-music" checked /> Music</label>
+      <label class="toggle plate" data-tone="soot"><input type="checkbox" id="toggle-shake" checked /> Screen shake</label>
     </div>
     <div class="sliders">
-      <label class="slider-row" id="sound-slider-row">
-        <span>🔊 Effects <b class="val" id="sound-vol-label">10</b></span>
+      <label class="slider-row plate" data-tone="soot" id="sound-slider-row">
+        <span>Effects <b class="val" id="sound-vol-label">10</b></span>
         <input type="range" id="slider-sound" min="0" max="10" step="1" value="10" list="vol-ticks" aria-label="Sound effects volume" />
       </label>
-      <label class="slider-row" id="music-slider-row">
-        <span>🎵 Music <b class="val" id="music-vol-label">10</b></span>
+      <label class="slider-row plate" data-tone="soot" id="music-slider-row">
+        <span>Music <b class="val" id="music-vol-label">10</b></span>
         <input type="range" id="slider-music" min="0" max="10" step="1" value="10" list="vol-ticks" aria-label="Music volume" />
       </label>
       <datalist id="vol-ticks">
@@ -1038,18 +350,18 @@
       </datalist>
     </div>
     <div class="btn-row">
-      <button id="settings-back" class="secondary" type="button">← Back</button>
+      <button id="settings-back" class="plate" data-tone="soot" type="button">← Back</button>
     </div>
   </div>
 
   <div id="results" class="overlay hidden">
-    <h2 id="results-title" class="uppercase"></h2>
+    <h2 id="results-title" class="stone-text uppercase" data-text=""></h2>
     <p class="tagline" id="results-sub"></p>
     <div class="stat-grid" id="results-stats"></div>
     <p id="results-xp"></p>
-    <p id="results-unlock" hidden></p>
-    <p id="results-daily" class="xp-chip" hidden></p>
-    <p id="results-achievement" class="xp-chip" hidden></p>
+    <p id="results-unlock" class="banner plate" data-tone="soot" data-edge="lit" data-accent="lime" hidden></p>
+    <p id="results-daily" class="xp-chip chip plate" data-tone="soot" hidden></p>
+    <p id="results-achievement" class="banner plate" data-tone="soot" data-edge="lit" data-accent="gold" hidden></p>
     <p id="results-league"></p>
     <div class="ladder" id="ladder-results"></div>
     <div class="league-progress" id="progress-results">
@@ -1059,63 +371,63 @@
       <div class="cap"></div>
     </div>
     <div class="btn-row">
-      <button id="again" class="primary uppercase" type="button">Play again</button>
-      <button id="menu" class="secondary" type="button">Menu</button>
-      <button id="install" class="secondary" type="button" hidden>📥 Install</button>
+      <button id="again" class="plate" data-size="hero" type="button">Play again</button>
+      <button id="menu" class="plate" data-tone="soot" type="button">Menu</button>
+      <button id="install" class="plate" data-tone="soot" type="button" hidden>📥 Install</button>
     </div>
   </div>
 
   <div id="locker" class="overlay hidden">
-    <h2 class="uppercase">Locker</h2>
-    <p class="xp-chip" id="xp-locker">⭐ 0 XP</p>
+    <h2 class="stone-text uppercase" data-text="Locker">Locker</h2>
+    <p class="xp-chip chip plate" data-tone="soot" id="xp-locker">⭐ 0 XP</p>
     <p class="hint">Earn XP every match — new looks unlock automatically. Tap to equip.</p>
     <div class="locker-grid" id="locker-grid"></div>
     <div class="btn-row">
-      <button id="locker-back" class="secondary" type="button">← Back</button>
+      <button id="locker-back" class="plate" data-tone="soot" type="button">← Back</button>
     </div>
   </div>
 
   <div id="stats" class="overlay hidden">
-    <h2 class="uppercase">Stats</h2>
+    <h2 class="stone-text uppercase" data-text="Stats">Stats</h2>
     <div class="stat-grid" id="stats-grid"></div>
     <div class="badges" id="badges"></div>
     <div class="achievements" id="achievements"></div>
     <div class="btn-row">
-      <button id="export-save" class="secondary" type="button">⬆ Export save</button>
-      <button id="import-save" class="secondary" type="button">⬇ Import save</button>
+      <button id="export-save" class="plate" data-tone="soot" type="button">⬆ Export save</button>
+      <button id="import-save" class="plate" data-tone="soot" type="button">⬇ Import save</button>
       <input id="import-file" type="file" accept="application/json,.json" hidden />
     </div>
     <p class="hint">Your save lives only on this device — export a backup to move it.</p>
     <div class="btn-row">
-      <button id="stats-back" class="secondary" type="button">← Back</button>
+      <button id="stats-back" class="plate" data-tone="soot" type="button">← Back</button>
     </div>
   </div>
 
   <div id="daily" class="overlay hidden">
-    <h2 class="uppercase">🗓️ Daily run</h2>
+    <h2 class="stone-text uppercase" data-text="Daily run">Daily run</h2>
     <p class="tagline" id="daily-date"></p>
-    <p class="xp-chip" id="daily-streak"></p>
+    <p class="xp-chip chip plate" data-tone="soot" id="daily-streak"></p>
     <p class="hint">Same trash layout for everyone today — retry as many times as you like. Junkyard Park, your current
       league.</p>
     <div class="challenge-list" id="daily-challenges"></div>
     <p class="hint" id="daily-best"></p>
     <div class="btn-row">
-      <button id="daily-play" class="primary uppercase" type="button">Play daily</button>
+      <button id="daily-play" class="plate" data-size="hero" type="button">Play daily</button>
     </div>
     <div class="btn-row">
-      <button id="daily-back" class="secondary" type="button">← Back</button>
+      <button id="daily-back" class="plate" data-tone="soot" type="button">← Back</button>
     </div>
   </div>
 
   <div id="pause" class="overlay hidden">
-    <h2 class="uppercase">Paused</h2>
+    <h2 class="stone-text uppercase" data-text="Paused">Paused</h2>
     <div class="btn-row">
-      <button id="resume" class="primary uppercase" type="button">Resume</button>
+      <button id="resume" class="plate" data-size="hero" type="button">Resume</button>
     </div>
     <div class="btn-row">
-      <button id="finish" class="secondary" type="button" hidden>Finish &amp; see results</button>
-      <button id="restart" class="secondary" type="button">Restart match</button>
-      <button id="quit" class="secondary" type="button">Quit to menu</button>
+      <button id="finish" class="plate" data-tone="soot" type="button" hidden>Finish &amp; see results</button>
+      <button id="restart" class="plate" data-tone="soot" type="button">Restart match</button>
+      <button id="quit" class="plate" data-tone="soot" type="button">Quit to menu</button>
     </div>
     <p class="hint">Esc also pauses and resumes</p>
   </div>

@@ -13,6 +13,7 @@ import { Music } from "./game/music";
 import { DEFAULT_SAVE, loadSave, persistSave, SaveData } from "./game/save";
 import { Sound } from "./game/sound";
 import { SKINS, skinSpec, UNLOCKS, unlocked, xpForMatch } from "./game/unlocks";
+import { initPlates } from "./ui/plates";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -23,8 +24,9 @@ const ORDINALS = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"];
 async function boot(): Promise<void> {
   registerSW({ immediate: true });
 
+  // Pixi draws its text once into a texture, so the font of the HUD must be ready before the first match draws it. menu.css imports these weights.
   try {
-    await Promise.all([document.fonts.load('800 28px "Baloo 2"'), document.fonts.load('600 16px "Baloo 2"')]);
+    await Promise.all([document.fonts.load('800 28px "Saira Condensed"'), document.fonts.load('600 16px "Saira Condensed"')]);
   } catch {}
 
   const app = new Application();
@@ -68,6 +70,13 @@ async function boot(): Promise<void> {
   });
 
   const $ = (id: string) => document.getElementById(id)!;
+
+  // The stone plates of the menus. In dev, ?font=<name> and ?title=<name> load another menu font or title font, from the lists in ui/fonts.ts.
+  initPlates();
+  if (import.meta.env.DEV) {
+    const q = new URLSearchParams(location.search);
+    if (q.has("font") || q.has("title")) void import("./ui/fonts").then(({ applyFonts }) => applyFonts(q.get("font"), q.get("title")));
+  }
   const home = $("home");
   const results = $("results");
   const pauseOverlay = $("pause");
@@ -99,6 +108,8 @@ async function boot(): Promise<void> {
     musicSlider.value = String(save.musicVolume);
     soundVolLabel.textContent = String(save.soundVolume);
     musicVolLabel.textContent = String(save.musicVolume);
+    soundSlider.style.setProperty("--val", String(save.soundVolume));
+    musicSlider.style.setProperty("--val", String(save.musicVolume));
     soundSlider.disabled = !save.sound;
     musicSlider.disabled = !save.music;
     soundSliderRow.classList.toggle("disabled", !save.sound);
@@ -124,6 +135,7 @@ async function boot(): Promise<void> {
   soundSlider.addEventListener("input", () => {
     save.soundVolume = clampStep(Number(soundSlider.value));
     soundVolLabel.textContent = String(save.soundVolume);
+    soundSlider.style.setProperty("--val", String(save.soundVolume));
     applyAudioPrefs();
   });
   soundSlider.addEventListener("change", () => {
@@ -136,6 +148,7 @@ async function boot(): Promise<void> {
   musicSlider.addEventListener("input", () => {
     save.musicVolume = clampStep(Number(musicSlider.value));
     musicVolLabel.textContent = String(save.musicVolume);
+    musicSlider.style.setProperty("--val", String(save.musicVolume));
     applyAudioPrefs();
   });
   musicSlider.addEventListener("change", () => {
@@ -148,7 +161,6 @@ async function boot(): Promise<void> {
   // Home-screen quick mute.
   const muteBtn = $("mute") as HTMLButtonElement;
   const renderMute = () => {
-    muteBtn.textContent = save.muted ? "🔇" : "🔊";
     muteBtn.setAttribute("aria-pressed", String(save.muted));
     muteBtn.setAttribute("aria-label", save.muted ? "Unmute all audio" : "Mute all audio");
   };
@@ -208,11 +220,16 @@ async function boot(): Promise<void> {
     if (!mapUnlocked(save.map)) save.map = "junkyard";
     const holder = $("maps");
     holder.innerHTML = "";
-    for (const m of MAPS) {
+    MAPS.forEach((m, i) => {
       const open = save.bestLeague >= m.unlockLeague;
-      const card = document.createElement("div");
-      card.className = `map-card${save.map === m.id ? " selected" : ""}${open ? "" : " locked"}`;
-      card.innerHTML = `<div class="mn">${open ? "" : "🔒 "}${m.name}</div>` + `<div class="md">${open ? m.desc : `Reach ${LEAGUES[m.unlockLeague]} to unlock`}</div>`;
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "map-card plate";
+      card.dataset.tone = "soot";
+      card.disabled = !open;
+      card.setAttribute("aria-pressed", String(save.map === m.id));
+      const ring = open ? String(i + 1) : `<svg aria-hidden="true"><use href="#i-lock" /></svg>`;
+      card.innerHTML = `<span class="ring">${ring}</span><span><span class="mn">${m.name}</span><span class="md">${open ? m.desc : `Reach ${LEAGUES[m.unlockLeague]} to unlock`}</span></span>`;
       if (open) {
         card.addEventListener("click", () => {
           // Tapping the map you're already on is the express lane into the match.
@@ -226,7 +243,8 @@ async function boot(): Promise<void> {
         });
       }
       holder.appendChild(card);
-    }
+    });
+    initPlates(holder);
   };
 
   // Locker
@@ -252,11 +270,16 @@ async function boot(): Promise<void> {
     for (const u of [...DEFAULT_CARDS, ...UNLOCKS]) {
       const isLocked = save.xp < u.xp;
       const isEquipped = !isLocked && equippedId(u.kind) === u.id;
-      const card = document.createElement("div");
-      card.className = `unlock-card${isEquipped ? " equipped" : ""}${isLocked ? " locked" : ""}`;
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "unlock-card plate";
+      card.dataset.tone = "soot";
+      card.dataset.relief = "shadows";
+      card.disabled = isLocked;
+      card.setAttribute("aria-pressed", String(isEquipped));
       const skin = u.kind === "skin" ? SKINS[u.id] : null;
       const swatchBg = skin ? `#${skin.base.toString(16).padStart(6, "0")}` : "rgba(0,0,0,0.35)";
-      card.innerHTML = `<div class="swatch" style="background:${swatchBg}">${SWATCH[u.id] ?? ""}</div>` + `<div class="kind">${u.kind}</div><div class="n">${u.name}</div>` + `<div class="d">${u.desc}</div>` + `<div class="s">${isLocked ? `🔒 ${u.xp.toLocaleString()} XP` : isEquipped ? "✔ EQUIPPED" : "Tap to equip"}</div>`;
+      card.innerHTML = `<div class="swatch" style="background:${swatchBg}">${SWATCH[u.id] ?? ""}</div>` + `<div class="kind">${u.kind}</div><div class="n">${u.name}</div>` + `<div class="d">${u.desc}</div>` + `<div class="s">${isLocked ? `🔒 ${u.xp.toLocaleString()} XP` : isEquipped ? "✔ Equipped" : "Tap to equip"}</div>`;
       if (!isLocked && !isEquipped) {
         card.addEventListener("click", () => {
           if (u.kind === "skin") save.skin = u.id;
@@ -271,9 +294,12 @@ async function boot(): Promise<void> {
       }
       grid.appendChild(card);
     }
+    initPlates(grid);
   };
 
   // Stats
+  /** One small soot card of a stat grid. */
+  const statCard = ([k, v]: string[]) => `<div class="stat-card plate" data-tone="soot" data-relief="shadows"><div class="k">${k}</div><div class="v">${v}</div></div>`;
   const BADGE_ICONS = ["🌱", "🚮", "🗑️", "⚙️", "☠️", "👑"];
   const renderStats = () => {
     const rows = [
@@ -287,13 +313,14 @@ async function boot(): Promise<void> {
       ["Best combo", save.statBestCombo >= 2 ? `×${save.statBestCombo}` : "—"],
       ["Biggest blob", CLASSES[save.statBiggestClass - 1].name],
     ];
-    $("stats-grid").innerHTML = rows.map(([k, v]) => `<div class="stat-card"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
-    $("badges").innerHTML = LEAGUES.map((name, i) => `<div class="badge${i <= save.bestLeague ? " earned" : ""}"><span class="i">${BADGE_ICONS[i]}</span>${name}</div>`).join("");
+    $("stats-grid").innerHTML = rows.map(statCard).join("");
+    $("badges").innerHTML = LEAGUES.map((name, i) => `<div class="badge plate" data-tone="soot" data-relief="shadows" data-accent="gold"${i <= save.bestLeague ? ' data-edge="lit"' : ""}><span class="i">${BADGE_ICONS[i]}</span>${name}</div>`).join("");
 
     $("achievements").innerHTML = ACHIEVEMENTS.map((a) => {
       const earned = save.achievementsUnlocked.includes(a.id);
-      return `<div class="ach-card${earned ? " earned" : ""}">` + `<div class="i">${a.icon}</div><div class="n">${a.name}</div><div class="d">${a.desc}</div>` + `</div>`;
+      return `<div class="ach-card plate" data-tone="soot" data-relief="shadows" data-accent="gold"${earned ? ' data-edge="lit"' : ""}>` + `<div class="i">${a.icon}</div><div class="n">${a.name}</div><div class="d">${a.desc}</div>` + `</div>`;
     }).join("");
+    initPlates(statsPanel);
   };
 
   // Daily run
@@ -311,9 +338,10 @@ async function boot(): Promise<void> {
     $("daily-challenges").innerHTML = dailyChallenges(today)
       .map((c) => {
         const done = save.dailyDoneIds.includes(c.id);
-        return `<div class="challenge${done ? " done" : ""}"><span class="c-check">${done ? "✔" : "○"}</span> ${c.desc}</div>`;
+        return `<div class="challenge plate" data-tone="soot" data-relief="shadows"${done ? ' data-edge="lit"' : ""}><span class="c-check">${done ? "✔" : "○"}</span> ${c.desc}</div>`;
       })
       .join("");
+    initPlates(dailyPanel);
   };
 
   const openPanel = (el: HTMLElement) => {
@@ -580,14 +608,20 @@ async function boot(): Promise<void> {
       banner.textContent = `🎉 New unlock: ${fresh.map((u) => u.name).join(" + ")} — check the Locker!`;
     }
 
+    // The title is stone text, which repeats its words in data-text.
+    const setTitle = (text: string) => {
+      const title = $("results-title");
+      title.textContent = text;
+      title.dataset.text = text;
+    };
     const mins = Math.floor(r.duration / 60);
     const secs = String(r.duration % 60).padStart(2, "0");
     if (r.zen) {
-      $("results-title").textContent = r.cleanedPct >= 100 ? "Sparkling clean! ✨" : "Zen session";
+      setTitle(r.cleanedPct >= 100 ? "Sparkling clean!" : "Zen session");
       $("results-sub").textContent = `${r.cleanedPct}% cleaned in ${mins}:${secs}`;
     } else {
       // Placement always shows here; the stat grid no longer carries it.
-      $("results-title").textContent = r.livesLeft === 0 ? `Out of lives · ${ORDINALS[r.placement - 1]}` : `${ORDINALS[r.placement - 1]} place`;
+      setTitle(r.livesLeft === 0 ? `Out of lives · ${ORDINALS[r.placement - 1]}` : `${ORDINALS[r.placement - 1]} place`);
       $("results-sub").textContent = r.score > prevBest && r.score > 0 ? `Score: ${r.score} — new best!` : `Score: ${r.score} · Best: ${save.bestScore}`;
     }
 
@@ -607,7 +641,7 @@ async function boot(): Promise<void> {
       ["Map cleaned", `${r.cleanedPct}%`],
       ...(r.zen ? [["Best combo", r.bestCombo >= 2 ? `×${r.bestCombo}` : "—"]] : [["Lives remaining", String(r.livesLeft)]]),
     ];
-    $("results-stats").innerHTML = stats.map(([k, v]) => `<div class="stat-card"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+    $("results-stats").innerHTML = stats.map(statCard).join("");
 
     // League standing is match-only; zen hides the whole ladder block.
     $("results-league").style.display = r.zen ? "none" : "";
@@ -624,6 +658,7 @@ async function boot(): Promise<void> {
 
     ($("install") as HTMLButtonElement).hidden = !(installEvent && save.matchesPlayed >= 2 && !save.installDismissed);
 
+    initPlates(results);
     results.classList.remove("hidden");
   };
 
