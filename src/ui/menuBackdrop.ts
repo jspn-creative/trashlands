@@ -7,10 +7,11 @@ let mounted = false;
 
 /**
  * Puts the layered junk heap background behind the menus. It shows on the menus and hides during a match.
- * In dev, ?menubg=none leaves it out, and the menus draw the gradient of menu.css.
+ * In dev, ?menubg=none leaves it out, and the menus draw the gradient of menu.css. ?tune=heaps adds sliders for the heap placement.
  */
 export function mountMenuBackdrop(): void {
-  if (import.meta.env.DEV && new URLSearchParams(location.search).get("menubg") === "none") return;
+  const params = new URLSearchParams(location.search);
+  if (import.meta.env.DEV && params.get("menubg") === "none") return;
   const root = document.createElement("div");
   root.id = "menu-backdrop";
   root.setAttribute("aria-hidden", "true");
@@ -26,6 +27,7 @@ export function mountMenuBackdrop(): void {
   document.getElementById("vignette")!.after(root);
   mounted = true;
   setMenuBackdrop(true);
+  if (import.meta.env.DEV && params.get("tune") === "heaps") void import("./heapTuner").then((m) => m.mountHeapTuner(root));
   // A layer that fails to load draws nothing; the others still show.
   void Promise.allSettled(images.map((img) => img.decode())).then(() => root.classList.add("ready"));
 }
