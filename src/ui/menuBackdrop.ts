@@ -33,3 +33,10 @@ export function mountMenuBackdrop(): void {
 export function setMenuBackdrop(visible: boolean): void {
   if (mounted) document.body.classList.toggle("menu-backdrop", visible);
 }
+
+/** For the dev capture address, which never shows a menu. Hiding the backdrop fades it out, and a capture frame taken during that fade would show it. */
+export function removeMenuBackdrop(): void {
+  document.getElementById("menu-backdrop")?.remove();
+  document.body.classList.remove("menu-backdrop");
+  mounted = false;
+}

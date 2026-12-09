@@ -13,7 +13,7 @@ import { mapUnlocked, nextUnlock, pointsForPlacement } from "./game/progress";
 import { DEFAULT_SAVE, loadSave, persistSave, SaveData, upgradeSave } from "./game/save";
 import { Sound } from "./game/sound";
 import { SKINS, skinSpec, UNLOCKS, unlocked, xpForMatch } from "./game/unlocks";
-import { mountMenuBackdrop, setMenuBackdrop } from "./ui/menuBackdrop";
+import { mountMenuBackdrop, removeMenuBackdrop, setMenuBackdrop } from "./ui/menuBackdrop";
 import { initPlates } from "./ui/plates";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -723,7 +723,7 @@ async function boot(): Promise<void> {
     sound.enabled = false;
     music.enabled = false;
     hideOverlays();
-    setMenuBackdrop(false);
+    removeMenuBackdrop();
     game = new Game(app, input, sound, {
       seed: Number(q.get("seed") ?? 1),
       // Shake jitter is unseeded.
