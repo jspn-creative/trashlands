@@ -14,8 +14,8 @@
   --knee: 900px;
   --front-shrink: 0.5;
   --mid-shrink: 0.5;
-  --rise-drop: 0.4;
-  --rise-min: 130px;
+  --rise-drop: 0.2;
+  --rise-min: 85px;
 
   --vh: 100vh;
   /* The sky covers the screen. */

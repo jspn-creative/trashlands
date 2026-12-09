@@ -1,6 +1,6 @@
 /**
  * Dev-only sliders for the five tuning numbers at the top of menuBackdrop.css, shown by ?tune=heaps.
- * A slider sets its number on #menu-backdrop as an inline style, so a reload goes back to the CSS.
+ * Drag the panel by its header to move it out of the way. A slider sets its number on #menu-backdrop as an inline style, so a reload goes back to the CSS.
  */
 const KNOBS = [
   { name: "--knee", label: "Knee height", hint: "Below this height the heaps stop keeping their share of the screen", min: 300, max: 1500, step: 10, unit: "px" },
@@ -13,7 +13,8 @@ const KNOBS = [
 const CSS = `
 #heap-tuner { position: fixed; top: 8px; right: 8px; z-index: 100; width: 330px; max-height: calc(100vh - 16px); overflow: auto;
   padding: 6px 10px; background: rgb(20 16 12 / 0.9); color: #eee; font: 12px/1.3 system-ui, sans-serif; border-radius: 6px; }
-#heap-tuner summary { cursor: pointer; font-weight: 600; }
+#heap-tuner summary { cursor: grab; font-weight: 600; touch-action: none; user-select: none; }
+#heap-tuner.dragging summary { cursor: grabbing; }
 #heap-tuner label { display: grid; grid-template-columns: 9.5em 1fr 3.6em; align-items: center; gap: 6px; }
 #heap-tuner label span { text-align: right; }
 #heap-tuner .readout { color: #aaa; margin-bottom: 2px; }
@@ -80,5 +81,42 @@ export function mountHeapTuner(backdrop: HTMLElement): void {
   }
   addEventListener("resize", update);
   document.body.appendChild(panel);
+  makeDraggable(panel, panel.querySelector("summary")!);
   update();
+}
+
+/** Moves the panel while its header is dragged. A press that does not move still opens and closes the panel. */
+function makeDraggable(panel: HTMLElement, handle: HTMLElement): void {
+  let start: { x: number; y: number; left: number; top: number } | null = null;
+  let moved = false;
+  handle.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    const box = panel.getBoundingClientRect();
+    start = { x: event.clientX, y: event.clientY, left: box.left, top: box.top };
+    moved = false;
+    handle.setPointerCapture(event.pointerId);
+  });
+  handle.addEventListener("pointermove", (event) => {
+    if (!start) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (!moved && Math.hypot(dx, dy) < 4) return;
+    moved = true;
+    panel.classList.add("dragging");
+    const left = Math.min(Math.max(0, start.left + dx), innerWidth - 40);
+    const top = Math.min(Math.max(0, start.top + dy), innerHeight - 20);
+    panel.style.left = `${left}px`;
+    panel.style.top = `${top}px`;
+    panel.style.right = "auto";
+  });
+  const end = () => {
+    start = null;
+    panel.classList.remove("dragging");
+  };
+  handle.addEventListener("pointerup", end);
+  handle.addEventListener("pointercancel", end);
+  handle.addEventListener("click", (event) => {
+    if (moved) event.preventDefault();
+    moved = false;
+  });
 }
