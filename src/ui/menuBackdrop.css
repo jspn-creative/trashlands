@@ -52,7 +52,10 @@ body.menu-backdrop #menu-backdrop.ready {
   height: calc(1776 * var(--bg-u));
 }
 
-/* The middle heaps stand on the sky's ground line, so their feet follow the sky, at y 1294 and 1302 of the picture, while their sides stay on the screen edges. Their tops are cut flat in the picture, so they fade in from above. */
+/*
+ * The middle heaps stand behind the front heaps. Their feet sit as far above the bottom edge as in the picture, 482 and 474 picture pixels, measured at the front heaps' scale, so a middle heap always starts partway up the front heap in front of it and never drifts away from it.
+ * Their tops are cut flat in the picture, so they fade in from above.
+ */
 #menu-backdrop .mg-left,
 #menu-backdrop .mg-right {
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 9%);
@@ -61,14 +64,14 @@ body.menu-backdrop #menu-backdrop.ready {
 
 #menu-backdrop .mg-left {
   left: 0;
-  top: calc(var(--bg-top) + 1294 * var(--bg-u) - 857 * var(--u-mid));
+  bottom: calc((1776 - 1294) * var(--u-front));
   width: calc(728 * var(--u-mid));
   height: calc(857 * var(--u-mid));
 }
 
 #menu-backdrop .mg-right {
   right: 0;
-  top: calc(var(--bg-top) + 1302 * var(--bg-u) - 823 * var(--u-mid));
+  bottom: calc((1776 - 1302) * var(--u-front));
   width: calc(737 * var(--u-mid));
   height: calc(823 * var(--u-mid));
 }
