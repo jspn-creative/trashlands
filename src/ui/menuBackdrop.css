@@ -1,0 +1,115 @@
+/*
+ * The layered menu background from the apoc concept: a far sky, two heaps in the middle distance, and two heaps up front.
+ * Every size and place below is in pixels of the 2240 x 1776 source picture, art/menu/apoc-bg.psd, so a number here can be read off the PSD.
+ * --bg-u turns a source pixel into a screen pixel for the sky, and --u-mid and --u-front do it for the heaps.
+ */
+#menu-backdrop {
+  --vh: 100vh;
+  /* The sky covers the screen. */
+  --bg-u: max(calc(100vw / 2240), calc(var(--vh) / 1776));
+  /* The glow sits at 60.5% of the picture's height. Cropping the overflow in the same ratio keeps the glow at 60.5% of the screen at any shape, behind the mascot. */
+  --bg-top: calc((var(--vh) - 1776 * var(--bg-u)) * 0.605);
+  /* The heaps keep their share of the screen height, as in the picture, so on a wide screen they stay at the edges and the middle opens up. On a narrow screen they shrink with the width instead, so they never close over the middle. The middle heaps shrink sooner, which also makes them read as farther away. */
+  --u-mid: min(calc(var(--vh) / 1776), calc(100vw / 1900));
+  --u-front: min(calc(var(--vh) / 1776), calc(100vw / 1500));
+
+  position: fixed;
+  inset: 0;
+  /* Above the vignette of the match (5), below the menus (10). */
+  z-index: 8;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.45s ease,
+    visibility 0s 0.45s;
+}
+
+@supports (height: 100dvh) {
+  #menu-backdrop {
+    --vh: 100dvh;
+  }
+}
+
+/* Shown on the menus only, and only once every layer can draw, so a heap never shows up before the sky behind it. */
+body.menu-backdrop #menu-backdrop.ready {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.45s ease;
+}
+
+#menu-backdrop img {
+  position: absolute;
+  display: block;
+  max-width: none;
+}
+
+#menu-backdrop .bg {
+  left: calc((100vw - 2240 * var(--bg-u)) / 2);
+  top: var(--bg-top);
+  width: calc(2240 * var(--bg-u));
+  height: calc(1776 * var(--bg-u));
+}
+
+/* The middle heaps stand on the sky's ground line, so their feet follow the sky, at y 1294 and 1302 of the picture, while their sides stay on the screen edges. Their tops are cut flat in the picture, so they fade in from above. */
+#menu-backdrop .mg-left,
+#menu-backdrop .mg-right {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 9%);
+  mask-image: linear-gradient(to bottom, transparent, #000 9%);
+}
+
+#menu-backdrop .mg-left {
+  left: 0;
+  top: calc(var(--bg-top) + 1294 * var(--bg-u) - 857 * var(--u-mid));
+  width: calc(728 * var(--u-mid));
+  height: calc(857 * var(--u-mid));
+}
+
+#menu-backdrop .mg-right {
+  right: 0;
+  top: calc(var(--bg-top) + 1302 * var(--bg-u) - 823 * var(--u-mid));
+  width: calc(737 * var(--u-mid));
+  height: calc(823 * var(--u-mid));
+}
+
+#menu-backdrop .fg-left {
+  left: 0;
+  bottom: 0;
+  width: calc(717 * var(--u-front));
+  height: calc(906 * var(--u-front));
+}
+
+/* The pole is cut flat at the top of its picture and never reaches the top of the screen, so it fades out upward. */
+#menu-backdrop .fg-right {
+  right: 0;
+  bottom: 0;
+  width: calc(700 * var(--u-front));
+  height: calc(1680 * var(--u-front));
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 6%);
+  mask-image: linear-gradient(to bottom, transparent, #000 6%);
+}
+
+/* The menus let the backdrop through. They keep the dark bands at the top and the bottom of the screen, behind the corner buttons and the home indicator. */
+body.menu-backdrop .overlay {
+  background:
+    linear-gradient(to bottom, var(--edge), var(--edge-0) var(--edge-top)),
+    linear-gradient(to top, var(--edge), var(--edge-0) var(--edge-bottom));
+  background-blend-mode: normal;
+}
+
+/* The small beige labels of the home screen sit on the glow, which is near their own color, so a dark halo keeps them readable. */
+body.menu-backdrop #home :is(.ladder .rung span, .league-progress .cap) {
+  text-shadow:
+    0 1px 2px rgba(28, 22, 15, 0.95),
+    0 0 6px rgba(28, 22, 15, 0.9),
+    0 0 14px rgba(28, 22, 15, 0.7);
+}
+
+/* The other menus hold small and dim text, which the bright glow would wash out, so they dim the backdrop and darken the glow the most. */
+body.menu-backdrop .overlay:not(#home) {
+  background:
+    linear-gradient(to bottom, var(--edge), var(--edge-0) var(--edge-top)),
+    linear-gradient(to top, var(--edge), var(--edge-0) var(--edge-bottom)),
+    radial-gradient(ellipse 60% 50% at 50% 58%, rgba(28, 22, 15, 0.78), rgba(28, 22, 15, 0.5));
+}

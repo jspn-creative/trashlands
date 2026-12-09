@@ -10,8 +10,8 @@ export default defineConfig({
   plugins: [
     VitePWA({
       registerType: "autoUpdate",
-      // Shipped ground art: a map's decal sheet and its default grain. The other grain options load only when chosen, so they stay out of the precache. Add a map's files here when its art ships.
-      includeAssets: ["favicon.svg", "icons/apple-touch-icon.png", "ground/junkyard/decals.*", "ground/junkyard/fine-grain.webp", "ground/scrapcity/decals.*", "ground/scrapcity/concrete.webp", "ground/scrapcity/grit.webp", "ground/boardwalk/decals.*", "ground/boardwalk/fine-grain.webp", "ground/deepend/decals.*", "backdrops/junkorbit/space.*", "backdrops/junkorbit/surface.webp"],
+      // Shipped ground art: a map's decal sheet and its default grain. The other grain options load only when chosen, so they stay out of the precache. Add a map's files here when its art ships. The menu background is drawn on every first load.
+      includeAssets: ["favicon.svg", "icons/apple-touch-icon.png", "ground/junkyard/decals.*", "ground/junkyard/fine-grain.webp", "ground/scrapcity/decals.*", "ground/scrapcity/concrete.webp", "ground/scrapcity/grit.webp", "ground/boardwalk/decals.*", "ground/boardwalk/fine-grain.webp", "ground/deepend/decals.*", "backdrops/junkorbit/space.*", "backdrops/junkorbit/surface.webp", "menu/*.webp"],
       manifest: {
         name: "Trashlands",
         short_name: "Trashlands",

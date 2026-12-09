@@ -13,6 +13,7 @@ import { mapUnlocked, nextUnlock, pointsForPlacement } from "./game/progress";
 import { DEFAULT_SAVE, loadSave, persistSave, SaveData, upgradeSave } from "./game/save";
 import { Sound } from "./game/sound";
 import { SKINS, skinSpec, UNLOCKS, unlocked, xpForMatch } from "./game/unlocks";
+import { mountMenuBackdrop, setMenuBackdrop } from "./ui/menuBackdrop";
 import { initPlates } from "./ui/plates";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -23,6 +24,8 @@ const ORDINALS = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"];
 
 async function boot(): Promise<void> {
   registerSW({ immediate: true });
+  // Before the first wait, so the menu background starts loading with the page.
+  mountMenuBackdrop();
 
   // Pixi draws its text once into a texture, so the font of the HUD must be ready before the first match draws it. menu.css imports these weights.
   try {
@@ -462,6 +465,7 @@ async function boot(): Promise<void> {
     dailyMode = false;
     tryFullscreen();
     hideOverlays();
+    setMenuBackdrop(false);
     game?.destroy();
     game = new Game(app, input, sound, {
       seed: (Math.random() * 0x7fffffff) >>> 0,
@@ -483,6 +487,7 @@ async function boot(): Promise<void> {
     dailyMode = true;
     tryFullscreen();
     hideOverlays();
+    setMenuBackdrop(false);
     game?.destroy();
     game = new Game(app, input, sound, {
       seed: dailySeed(dayKey()),
@@ -508,6 +513,7 @@ async function boot(): Promise<void> {
     renderHome();
     music.setDucked(false);
     music.play("main");
+    setMenuBackdrop(true);
     home.classList.remove("hidden");
   };
 
@@ -717,6 +723,7 @@ async function boot(): Promise<void> {
     sound.enabled = false;
     music.enabled = false;
     hideOverlays();
+    setMenuBackdrop(false);
     game = new Game(app, input, sound, {
       seed: Number(q.get("seed") ?? 1),
       // Shake jitter is unseeded.
