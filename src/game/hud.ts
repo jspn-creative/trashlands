@@ -2,7 +2,7 @@ import { Container, Graphics, Text, TextStyle } from "pixi.js";
 import { CLASSES, PLAYER_LIVES } from "./config";
 import { safeArea } from "./safearea";
 
-const FONT = ["Baloo 2", "Verdana", "sans-serif"];
+const FONT = ["Saira Condensed", "Arial Narrow", "sans-serif"];
 const BAR_H = 16;
 const LB_ROW_H = 24;
 const LB_ROWS = 6; // top 5 + the player's own row when outside the top 5

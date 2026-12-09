@@ -1,5 +1,5 @@
 import { CLASSES } from "./config";
-import { MAX_LEAGUE } from "./league";
+import { MAPS } from "./maps";
 import { SaveData } from "./save";
 import { UNLOCKS } from "./unlocks";
 
@@ -26,7 +26,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "trash1000", icon: "🧹", name: "Clean Freak", desc: "Eat 1,000 pieces of trash, lifetime", check: (s) => s.statTrash >= 1000 },
   { id: "blobs50", icon: "🍽️", name: "Apex Blob", desc: "Eat 50 rival blobs, lifetime", check: (s) => s.statBlobsEaten >= 50 },
   { id: "zones25", icon: "🏅", name: "Zone Master", desc: "Clear 25 cleanup zones, lifetime", check: (s) => s.statZones >= 25 },
-  { id: "trashlord", icon: "👑", name: "Trashlord", desc: "Reach the top of the league ladder", check: (s) => s.bestLeague >= MAX_LEAGUE },
+  { id: "trashlord", icon: "👑", name: "Trashlord", desc: "Unlock every map", check: (s) => s.progress >= MAPS[MAPS.length - 1].unlockAt },
   { id: "streak7", icon: "🔥", name: "Creature of Habit", desc: "Hit a 7-day daily streak", check: (s) => s.dailyStreak >= 7 },
   { id: "score1000", icon: "💯", name: "High Roller", desc: "Score 1,000+ in a single match", check: (s) => s.bestScore >= 1000 },
   { id: "unlockAll", icon: "🎉", name: "Fully Loaded", desc: "Unlock every cosmetic", check: (s) => s.xp >= maxUnlockXp },

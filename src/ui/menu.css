@@ -1,0 +1,817 @@
+/* The look of the menus. plates.css gives the stone plates and the stone title. This file places them on the home screen and sets the fonts. */
+
+@import "@fontsource/saira-condensed/latin-600.css";
+@import "@fontsource/saira-condensed/latin-700.css";
+@import "@fontsource/saira-condensed/latin-800.css";
+@import "@fontsource/anton/latin-400.css";
+
+:root {
+  /* fonts.ts changes these four on the dev server, with ?font=<name> and ?title=<name>. */
+  --font-ui: "Saira Condensed", "Avenir Next Condensed", "Arial Narrow", sans-serif;
+  --font-title: "Anton", "Avenir Next Condensed", "Arial Narrow", sans-serif;
+  --title-weight: 400;
+  --title-em: 5; /* The width of the word "TRASHLANDS" in em. The title takes its size from it, so the word fits a narrow screen in any font. */
+}
+
+body {
+  font-family: var(--font-ui);
+  letter-spacing: 0.03em;
+}
+
+.overlay {
+  /* A narrow phone gives the side padding to the plates. */
+  @media (max-width: 380px) {
+    padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right));
+  }
+
+  /* Dark edges at the top and the bottom, then a warm glow behind the mascot, then the dark ground. */
+  background:
+    linear-gradient(to bottom, var(--edge), var(--edge-0) var(--edge-top)),
+    linear-gradient(to top, var(--edge), var(--edge-0) var(--edge-bottom)),
+    radial-gradient(ellipse 85% 55% at 50% 42%, #6a571c, #2c2710 58%, #13120c);
+
+  /* A hidden menu is not painted at all. It stays visible during the fade, and turns invisible when the fade ends. */
+  transition:
+    opacity 0.35s ease,
+    visibility 0s;
+
+  &.hidden {
+    visibility: hidden;
+    transition:
+      opacity 0.35s ease,
+      visibility 0s 0.35s;
+  }
+
+  & h1 {
+    margin: 0;
+    font-family: var(--font-title);
+    /* The word is as wide as the screen allows, less the padding of the menu and the outline of the letters. A short screen shrinks it to 56px at the least; below that the menu scrolls. */
+    font-size: clamp(30px, min(calc((100vw - 76px) / var(--title-em)), max(56px, 15dvh)), 150px);
+    font-weight: var(--title-weight);
+    line-height: 1.1;
+    letter-spacing: 0.035em;
+
+    @media (max-height: 470px) {
+      font-size: clamp(28px, min(calc((100vw - 76px) / var(--title-em)), max(56px, 12dvh)), 132px);
+    }
+  }
+
+  /* The heading of a menu is a smaller stone title. */
+  & h2 {
+    margin: 0 0 0.12em;
+    font-family: var(--font-title);
+    font-size: clamp(30px, min(8vw, 7.5dvh), 64px);
+    font-weight: var(--title-weight);
+    line-height: 1.1;
+    letter-spacing: 0.05em;
+  }
+}
+
+.logo {
+  gap: clamp(2px, 0.8dvh, 8px);
+}
+
+/* On a full screen the title rises to the top edge, where the corner buttons sit. The space above the title never gets smaller than those buttons. */
+#home::before {
+  min-height: 40px;
+
+  /* On a landscape phone the title fits between the corner buttons, so the space goes to the rows below. */
+  @media (max-height: 470px) {
+    min-height: 0;
+  }
+}
+
+#home .mascot {
+  @media (max-height: 470px) {
+    min-height: 36px;
+  }
+
+  /* Below this height the mascot would shrink to a dot, so it leaves instead. */
+  @media (max-height: 360px) {
+    display: none;
+  }
+}
+
+/* The tagline sits between two thin rules that end in a dot. */
+.tagline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8em;
+  font-size: clamp(13px, min(2.9vw, 2.6dvh), 22px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #d8c9a0;
+
+  .logo & {
+    white-space: nowrap;
+  }
+
+  .logo &::before,
+  .logo &::after {
+    content: "";
+    flex: 0 1 auto;
+    width: 2.6em;
+    min-width: 0;
+    height: 0.36em;
+    background:
+      radial-gradient(circle closest-side, currentColor 95%, #0000) var(--dot, right) center / 0.36em 0.36em no-repeat,
+      linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat;
+    opacity: 0.55;
+  }
+
+  .logo &::after {
+    --dot: left;
+  }
+}
+
+.btn-row {
+  gap: clamp(10px, 2vw, 16px);
+  font-size: clamp(15px, min(2.4vw, 2.3dvh), 19px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+
+  /* The play button pulses a little, so the eye finds it. Only its size changes, which costs no repaint. */
+  & .plate[data-size="hero"] {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: breathe 2.6s ease-in-out infinite;
+
+      &:active {
+        animation-play-state: paused;
+      }
+    }
+  }
+
+  /* The three small buttons under Play stay on one row on a phone. */
+  &.minor {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    gap: clamp(8px, 2.4vw, 16px);
+
+    & .plate {
+      gap: 0.45em;
+      padding-inline: clamp(10px, 3.2vw, 22px);
+    }
+  }
+
+  /* Outside the home screen, the main button of a menu is a little smaller. */
+  .overlay:not(#home) & .plate[data-size="hero"] {
+    --lip: 7px;
+    font-size: 1.7em;
+  }
+
+  @media (max-height: 470px) {
+    & .plate[data-size="hero"] {
+      --lip: 6px;
+      font-size: 1.8em;
+    }
+  }
+}
+
+/* On a short screen the home buttons take one row: Locker, Stats, and Daily wait behind a More button next to Zen. */
+#more {
+  display: none;
+}
+
+@media (max-height: 640px) {
+  #more {
+    display: inline-flex;
+  }
+
+  #home .btn-row:has(#more) {
+    flex-wrap: nowrap;
+  }
+
+  /* On a phone the More button is only its icon, so the row fits. */
+  @media (max-width: 440px) {
+    #more {
+      padding-inline: 0.9em;
+
+      & .label {
+        display: none;
+      }
+    }
+  }
+
+  #more-row:not(.open) {
+    display: none;
+  }
+}
+
+/* A square plate that holds one icon: the help, settings, and mute buttons of the home screen, and the pause button of a match. */
+.icon-btn.plate {
+  --cut: 8px;
+  width: 46px;
+  height: 46px;
+  min-height: 0;
+  padding: 0;
+  font-size: 15px;
+
+  & .when-muted,
+  &[aria-pressed="true"] .when-loud {
+    display: none;
+  }
+
+  &[aria-pressed="true"] .when-muted {
+    display: block;
+  }
+}
+
+/* A row of icon buttons pinned to a top corner of the home screen. */
+.corner-row {
+  position: fixed;
+  top: max(18px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+  z-index: 1;
+  display: flex;
+  gap: 10px;
+
+  &[data-side="left"] {
+    right: auto;
+    left: max(18px, env(safe-area-inset-left));
+  }
+}
+
+/* The pause button floats over the match, so it skips the SVG filter, which would join every frame of the canvas. */
+#pause-btn {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 6;
+  display: none;
+  width: 50px;
+  height: 50px;
+}
+
+/*
+ * Cards, chips, and controls. Each one is a soot plate, so it shares the cut corners and the bronze edge of the buttons. A grid of many cards uses data-relief="shadows", which skips the SVG filter.
+ */
+
+/* A plate whose whole edge is lit marks the chosen or finished item in a list. */
+.plate[data-edge="lit"],
+.plate.toggle:has(input:checked) {
+  &::after {
+    opacity: 1;
+    background: none;
+    mask-image: none;
+    filter: drop-shadow(0 0 3px var(--light-color));
+  }
+}
+
+.plate[data-tone="soot"] {
+  &[data-accent="lime"] {
+    --light-color: #a5e845;
+  }
+
+  &[data-accent="gold"] {
+    --light-color: #ffd36b;
+    --edge: #a88a4a;
+  }
+}
+
+.chip.plate {
+  --cut: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  margin: 2px 0 0;
+  padding: 0.4em 1.05em 0.45em;
+  font-size: clamp(14px, min(2.2vw, 2.2dvh), 17px);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.xp-chip.plate {
+  --ink: #ffd36b;
+  --ink-shadow: #3a2a0a;
+  font-weight: 800;
+}
+
+/* A banner on the results: a soot plate with a lit edge and a breathing pulse. */
+.banner.plate {
+  --cut: 9px;
+  margin: 4px 0 0;
+  padding: 0.45em 1.4em 0.5em;
+  font-size: clamp(15px, 2.3vw, 19px);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+
+  &[data-accent="lime"] {
+    --ink: #c9ec6a;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: breathe 2.2s ease-in-out infinite;
+  }
+}
+
+#results-xp {
+  margin: 4px 0 0;
+  font-size: clamp(16px, 2.4vw, 20px);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #ffd36b;
+  text-shadow: 0 2px 0 #0d0b09;
+}
+
+/* The two legend chips of the help screen, each with a ring in the color of the game. */
+.legend {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+
+  & .ring {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    box-sizing: border-box;
+
+    &.eat {
+      border: 3.5px solid #8fe86f;
+      background: rgb(143 232 111 / 0.25);
+    }
+
+    &.danger {
+      border: 3.5px solid #ff5b4d;
+      background: rgb(255 91 77 / 0.25);
+    }
+  }
+}
+
+/* Settings: three switches and two volume sliders. */
+.toggles,
+.sliders {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: clamp(14px, min(2.2vw, 2.2dvh), 17px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.toggle.plate {
+  --cut: 8px;
+  --light-color: #a5e845;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.55em 1.1em 0.6em 0.8em;
+  cursor: pointer;
+
+  /* The box is a small sunk lamp that turns lime when the switch is on. */
+  & input {
+    appearance: none;
+    flex: none;
+    width: 1.1em;
+    height: 1.1em;
+    margin: 0;
+    border: 1.5px solid #84755a;
+    border-radius: 3px;
+    background: #15130f;
+    box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.6);
+    cursor: pointer;
+
+    &:checked {
+      border-color: #d9f58a;
+      background: radial-gradient(circle at 40% 35%, #e4ff9a, #8fc23a 60%, #5d8a1f);
+      box-shadow:
+        0 0 8px rgb(165 232 69 / 0.7),
+        inset 0 -2px 2px rgb(0 0 0 / 0.3);
+    }
+
+    &:focus-visible {
+      outline: 2px solid #fff3c4;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.slider-row.plate {
+  --cut: 8px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0.55em 1.1em 0.6em;
+  cursor: pointer;
+
+  & .val {
+    display: inline-block;
+    min-width: 2ch;
+    text-align: right;
+    color: #f4eed6;
+    font-weight: 800;
+  }
+
+  &.disabled {
+    opacity: 0.5;
+
+    & input[type="range"] {
+      cursor: not-allowed;
+    }
+  }
+
+  /* The track is a groove cut into the plate, filled in lime up to the thumb. The thumb is a small bronze block. */
+  & input[type="range"] {
+    --fill: calc(var(--val, 10) * 10%);
+    appearance: none;
+    width: min(160px, 40vw);
+    height: 22px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+
+    &::-webkit-slider-runnable-track {
+      height: 8px;
+      border: 1px solid #0d0b09;
+      border-radius: 2px;
+      background: linear-gradient(90deg, #8fc23a var(--fill), #15130f var(--fill));
+      box-shadow: inset 0 2px 2px rgb(0 0 0 / 0.5);
+    }
+
+    &::-moz-range-track {
+      height: 8px;
+      border: 1px solid #0d0b09;
+      border-radius: 2px;
+      background: linear-gradient(90deg, #8fc23a var(--fill), #15130f var(--fill));
+    }
+
+    &::-webkit-slider-thumb {
+      appearance: none;
+      width: 14px;
+      height: 22px;
+      margin-top: -8px;
+      border: 1.5px solid #2a2117;
+      border-radius: 2px;
+      background: linear-gradient(#e3cf9a, #a88a4a);
+      box-shadow: 0 2px 0 #0d0b09;
+    }
+
+    &::-moz-range-thumb {
+      width: 14px;
+      height: 22px;
+      border: 1.5px solid #2a2117;
+      border-radius: 2px;
+      background: linear-gradient(#e3cf9a, #a88a4a);
+    }
+
+    &:disabled::-webkit-slider-thumb {
+      background: #6d6250;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #fff3c4;
+      outline-offset: 3px;
+    }
+  }
+}
+
+/* A grid of small stat cards, on the results and on the stats screen. */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(130px, 180px));
+  gap: 10px;
+  margin: 4px 0 0;
+
+  @media (max-height: 470px) {
+    grid-template-columns: repeat(3, minmax(104px, 160px));
+  }
+}
+
+.stat-card.plate {
+  --cut: 8px;
+  padding: 7px 12px 8px;
+
+  & .k {
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #c9a55c;
+    text-shadow: none;
+  }
+
+  & .v {
+    font-size: clamp(18px, 3vw, 25px);
+    font-weight: 800;
+    color: #f4eed6;
+    line-height: 1.15;
+  }
+}
+
+/* The map picker: one soot plate per map, with its number in a ring. */
+.maps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+  width: min(100%, 880px);
+  margin-top: 4px;
+}
+
+.map-card.plate {
+  --cut: 12px;
+  --light-color: #a5e845;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  justify-content: stretch;
+  gap: 14px;
+  min-height: 0;
+  padding: 11px 16px 12px;
+  text-align: left;
+  white-space: normal;
+  text-transform: none;
+  letter-spacing: 0.04em;
+
+  & .mn {
+    display: block;
+    font-size: clamp(17px, 2.4vw, 20px);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  & .md {
+    display: block;
+    margin-top: 2px;
+    color: #c9a55c;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-shadow: none;
+  }
+
+  & .ring {
+    --size: 42px;
+  }
+
+  &:disabled {
+    filter: saturate(0.4) brightness(0.8);
+
+    & .ring {
+      border-color: #4d4637;
+      background: #1a1814;
+      box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.5);
+      color: #84755a;
+    }
+  }
+}
+
+/* The map plate: the map you play, with its number in a lit ring that fills toward the next map unlock. Tapping it on the home screen opens the map picker. The results show the same plate with the points of the match. */
+.map-plate.plate {
+  --cut: 14px;
+  --light-color: #a5e845;
+  /* The ring lights the edge near it, and the face stays dark, as in the concept. */
+  --light-size: 120px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  justify-content: stretch;
+  gap: clamp(12px, 3vw, 20px);
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: min(100%, 500px);
+  min-height: 0;
+  margin-top: clamp(2px, 0.8dvh, 8px);
+  padding: clamp(9px, 1.6dvh, 15px) clamp(14px, 4vw, 22px);
+  text-align: left;
+  text-transform: uppercase;
+  white-space: normal;
+
+  & .ring {
+    --size: clamp(40px, min(11vw, 6.4dvh), 50px);
+  }
+
+  & .mn {
+    display: block;
+    font-size: clamp(17px, min(4.6vw, 2.9dvh), 22px);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  & .md,
+  & .next {
+    display: block;
+    margin-top: 3px;
+    font-size: clamp(12px, min(3.3vw, 2dvh), 14px);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-shadow: none;
+  }
+
+  & .md {
+    color: #c9a55c;
+  }
+
+  & .next {
+    color: #a5c95a;
+
+    & b {
+      color: #e4ff9a;
+      font-weight: 800;
+    }
+  }
+
+  & .chev {
+    width: 1.3em;
+    height: 1.3em;
+    color: #c9b07a;
+  }
+
+  /* On a landscape phone the plate keeps the name and the progress, and drops the description. */
+  @media (max-height: 470px) {
+    & .md {
+      display: none;
+    }
+  }
+
+  /* The plate on the results is not a button. */
+  &:not(button) {
+    grid-template-columns: auto 1fr;
+    width: min(100%, 420px);
+  }
+}
+
+/* Registered so that a ring can fill with a transition. */
+@property --progress {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+/* A number in a lit lime ring, as on the map plate of the concept. --progress fills the ring clockwise, from 0 to 1. */
+.ring {
+  --size: 46px;
+  --progress: 1;
+  --ring: #86c232;
+  --ring-track: #2e3418;
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, #1f260f calc(100% - 6px), #0000 calc(100% - 5.5px)),
+    conic-gradient(var(--ring) calc(var(--progress) * 1turn), var(--ring-track) 0);
+  color: #f4eed6;
+  font-size: calc(var(--size) * 0.5);
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1;
+  text-shadow: 0 2px 0 #0d0b09;
+  box-shadow:
+    0 0 14px 1px rgb(150 220 60 / 0.4),
+    inset 0 0 8px rgb(150 220 60 / 0.4);
+  transition: --progress 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  & svg {
+    width: 50%;
+    height: 50%;
+    fill: currentColor;
+  }
+}
+
+/* The locker: a grid of cosmetics. The equipped one is pressed in with a lit edge, and a locked one is greyed. */
+.locker-grid,
+.achievements {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(146px, 1fr));
+  justify-content: center;
+  gap: 12px;
+  width: min(100%, 760px);
+  margin: 6px 0 2px;
+}
+
+.unlock-card.plate,
+.ach-card.plate {
+  --cut: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: start;
+  gap: 1px;
+  min-height: 0;
+  padding: 12px 10px 11px;
+  text-transform: none;
+  letter-spacing: 0.03em;
+  white-space: normal;
+
+  & .n {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #f4eed6;
+  }
+
+  & .d {
+    margin: 3px 0 6px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.25;
+    color: #b9ab8c;
+    text-shadow: none;
+  }
+}
+
+.unlock-card.plate {
+  --light-color: #a5e845;
+
+  & .swatch {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 6px;
+    border: 3px solid rgb(0 0 0 / 0.45);
+    border-radius: 50%;
+    box-shadow: inset -4px -6px 0 rgb(0 0 0 / 0.2);
+    font-size: 22px;
+    text-shadow: none;
+  }
+
+  & .kind {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #c9a55c;
+    text-shadow: none;
+  }
+
+  & .s {
+    margin-top: auto;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #a5e845;
+  }
+
+  &:disabled {
+    filter: saturate(0.2) brightness(0.7);
+
+    & .s {
+      color: #b9ab8c;
+    }
+  }
+}
+
+.ach-card.plate {
+  & .i {
+    margin-bottom: 4px;
+    font-size: 26px;
+    text-shadow: none;
+  }
+
+  &:not([data-edge="lit"]) {
+    opacity: 0.5;
+    filter: grayscale(1);
+  }
+}
+
+/* The daily challenges: a list of plates, lit lime when done. */
+.challenge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(92vw, 440px);
+  margin: 6px 0 2px;
+}
+
+.challenge.plate {
+  --cut: 8px;
+  --light-color: #a5e845;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 16px 10px;
+  text-align: left;
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+
+  & .c-check {
+    flex: none;
+    font-size: 17px;
+    font-weight: 800;
+    color: #84755a;
+  }
+
+  &[data-edge="lit"] .c-check {
+    color: #a5e845;
+  }
+}
+

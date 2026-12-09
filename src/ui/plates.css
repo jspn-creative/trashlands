@@ -1,0 +1,616 @@
+/*
+ * Plates: worn, cut-corner surfaces for buttons and panels.
+ *
+ * Put `.plate` on any element. The shape comes from `border-shape`, so the border, the box shadows, the focus ring, and the background all follow one chipped outline. Every length in the outline is in pixels, or is a pixel offset from an edge, so a plate of any size keeps the same corners and the same chips.
+ *
+ * Variants:
+ *   data-tone="soot"        A dark plate with a thin edge, for secondary buttons and panels.
+ *   data-size="hero"        A large button.
+ *   data-relief="shadows"   Light the chamfer with inset shadows and no SVG filter.
+ *   [data-plates="cityline"] on an ancestor   The clean look. The default look is apoc.
+ *
+ * `.stone-text` gives a heading the same stone, with its text repeated in a `data-text` attribute.
+ *
+ * Chromium draws everything. Safari and Firefox have no border-shape, so they get the fallback at the end of this file: cut or round corners with no chips. plates.ts is optional. It adds the light that follows a mouse and the light from a source inside a plate.
+ */
+
+/* Sixteen random numbers per plate, from 0 to 1. They are registered so that each one resolves to a single number on the plate, and they inherit so that the pseudo-elements of the plate read the same numbers. */
+@property --r1 { syntax: "<number>"; inherits: true; initial-value: 0.5; }
+@property --r2 { syntax: "<number>"; inherits: true; initial-value: 0.5; }
+@property --r3 { syntax: "<number>"; inherits: true; initial-value: 0.5; }
+@property --r4 { syntax: "<number>"; inherits: true; initial-value: 0.5; }
+@property --r5 { syntax: "<number>"; inherits: true; initial-value: 0.5; }
+@property --r6 { syntax: "<number>"; inherits: true; initial-value: 0.5; }
+@property --r7 { syntax: "<number>"; inherits: true; initial-value: 0.5; }
+@property --r8 { syntax: "<number>"; inherits: true; initial-value: 0.5; }
+@property --r9 { syntax: "<number>"; inherits: true; initial-value: 0.5; }
+@property --r10 { syntax: "<number>"; inherits: true; initial-value: 0.5; }
+@property --r11 { syntax: "<number>"; inherits: true; initial-value: 0.5; }
+@property --r12 { syntax: "<number>"; inherits: true; initial-value: 0.5; }
+@property --r13 { syntax: "<number>"; inherits: true; initial-value: 0.5; }
+@property --r14 { syntax: "<number>"; inherits: true; initial-value: 0.5; }
+@property --r15 { syntax: "<number>"; inherits: true; initial-value: 0.5; }
+@property --r16 { syntax: "<number>"; inherits: true; initial-value: 0.5; }
+
+/* The radius of the edge light, and the place of the sheen. Registered so that they can transition. */
+@property --light-size { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --sheen { syntax: "<percentage>"; inherits: false; initial-value: -40%; }
+
+/*
+ * The outline of a plate, clockwise from the top left.
+ *
+ * --trim makes every corner cut smaller. An inner outline needs that to keep the border even around a 45 degree cut.
+ * --bite scales the depth of the chips, and --sway scales how far each edge leaves a straight line. The inner outline gets other values than the outer one, so the border changes width along its length.
+ */
+@function --plate-path(--trim <length>: 0px, --bite <number>: 1, --sway <number>: 1) {
+  --e: var(--ease);
+  --k: calc(var(--ease) * 0.7071);
+  --a: calc(var(--cut-tl) - var(--trim));
+  --b: calc(var(--cut-tr) - var(--trim));
+  --c: calc(var(--cut-br) - var(--trim));
+  --d: calc(var(--cut-bl) - var(--trim));
+  --n: calc(var(--nick) * var(--bite));
+  --w: calc(var(--wobble) * var(--sway));
+  result: shape(
+    from calc(var(--a) + var(--e)) 0px,
+
+    /* Top edge: a chip in the left half and a shallow scoop in the right half. */
+    line to calc(var(--a) + 8px + var(--r5) * max(0px, 50% - var(--a) - 22px)) calc(var(--w) * var(--r15)),
+    line by 3px calc(var(--n) * (0.35 + 0.65 * var(--r6))),
+    line by 5px calc(var(--n) * (0.35 + 0.65 * var(--r6)) * -1),
+    line to calc(50% + 6px + var(--r7) * max(0px, 50% - var(--b) - 30px)) calc(var(--w) * (1 - var(--r15))),
+    curve by 12px 0px with 5px calc(var(--n) * var(--r8) * 1.4),
+    line to calc(100% - var(--b) - var(--e)) 0px,
+
+    /* Top right cut. Each of its two corners is eased with a short curve. */
+    curve by calc(var(--e) + var(--k)) var(--k) with var(--e) 0px,
+    line to calc(100% - var(--k)) calc(var(--b) - var(--k)),
+    curve to 100% calc(var(--b) + var(--e)) with 100% var(--b),
+
+    /* Right edge: one chip. */
+    line to calc(100% - var(--w) * var(--r16)) calc(var(--b) + var(--e) + 3px + var(--r9) * max(0px, 100% - var(--b) - var(--c) - 20px)),
+    line by calc(var(--n) * var(--r10) * -1) 3px,
+    line by calc(var(--n) * var(--r10)) 4px,
+    line to 100% calc(100% - var(--c) - var(--e)),
+
+    /* Bottom right cut. */
+    curve by calc(var(--k) * -1) calc(var(--e) + var(--k)) with 0px var(--e),
+    line to calc(100% - var(--c) + var(--k)) calc(100% - var(--k)),
+    curve to calc(100% - var(--c) - var(--e)) 100% with calc(100% - var(--c)) 100%,
+
+    /* Bottom edge, from right to left: one wide dent. */
+    line to calc(100% - var(--c) - 8px - var(--r11) * max(0px, 100% - var(--c) - var(--d) - 34px)) calc(100% - var(--w) * var(--r16)),
+    line by -4px calc(var(--n) * (0.3 + 0.7 * var(--r12)) * -1),
+    line by -7px calc(var(--n) * (0.3 + 0.7 * var(--r12))),
+    line to calc(var(--d) + var(--e)) 100%,
+
+    /* Bottom left cut. */
+    curve by calc((var(--e) + var(--k)) * -1) calc(var(--k) * -1) with calc(var(--e) * -1) 0px,
+    line to var(--k) calc(100% - var(--d) + var(--k)),
+    curve to 0px calc(100% - var(--d) - var(--e)) with 0px calc(100% - var(--d)),
+
+    /* Left edge: a slight lean and no chip. */
+    line to calc(var(--w) * var(--r15)) 50%,
+    line to 0px calc(var(--a) + var(--e)),
+
+    /* Top left cut. */
+    curve by var(--k) calc((var(--e) + var(--k)) * -1) with 0px calc(var(--e) * -1),
+    line to calc(var(--a) - var(--k)) var(--k),
+    curve to calc(var(--a) + var(--e)) 0px with var(--a) 0px,
+    close
+  );
+}
+
+:root {
+  /* Texture tiles. Each one is a small SVG that draws seamless noise, so a tile repeats at its own size and never stretches with the plate. Safari draws the noise of an SVG picture at 1x, which looks blocky on a phone, so the two fine textures are drawn at twice their size and shown at half. */
+
+  /* Fine grain around mid gray, for soft-light. */
+  --tex-grain: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 400 400'><filter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.35' numOctaves='2' seed='4' stitchTiles='stitch'/><feColorMatrix values='0.5 0 0 0 0.25 0.5 0 0 0 0.25 0.5 0 0 0 0.25 0 0 0 0 1'/></filter><rect width='400' height='400' filter='url(%23f)'/></svg>");
+  /* Flat patches in faint shades on white, like paint that wore through, for multiply. */
+  --tex-patches: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='420'><filter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.011 .017' numOctaves='3' seed='11' stitchTiles='stitch'/><feColorMatrix values='3.2 0 0 0 -1.1 3.2 0 0 0 -1.1 3.2 0 0 0 -1.1 0 0 0 0 1'/><feComponentTransfer><feFuncR type='discrete' tableValues='.82 .9 .96 1 1 1'/><feFuncG type='discrete' tableValues='.82 .9 .96 1 1 1'/><feFuncB type='discrete' tableValues='.82 .9 .96 1 1 1'/></feComponentTransfer><feGaussianBlur stdDeviation='.6'/></filter><rect width='420' height='420' filter='url(%23f)'/></svg>");
+  --tex-patches-faint: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='420'><filter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.011 .017' numOctaves='3' seed='11' stitchTiles='stitch'/><feColorMatrix values='3.2 0 0 0 -1.1 3.2 0 0 0 -1.1 3.2 0 0 0 -1.1 0 0 0 0 1'/><feComponentTransfer><feFuncR type='discrete' tableValues='.94 .97 1 1 1 1'/><feFuncG type='discrete' tableValues='.94 .97 1 1 1 1'/><feFuncB type='discrete' tableValues='.94 .97 1 1 1 1'/></feComponentTransfer><feGaussianBlur stdDeviation='.6'/></filter><rect width='420' height='420' filter='url(%23f)'/></svg>");
+  /* Wear maps for the relief layer: white is clean and high, black is worn and low. Flecks are sparse dark specks, and bumps are a slow rise and fall. */
+  --tex-flecks: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 520 520'><filter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.025 .065' numOctaves='3' seed='7' stitchTiles='stitch'/><feColorMatrix values='11 0 0 0 -2.2 11 0 0 0 -2.2 11 0 0 0 -2.2 0 0 0 0 1'/></filter><rect width='520' height='520' filter='url(%23f)'/></svg>");
+  --tex-bumps: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.03' numOctaves='3' seed='2' stitchTiles='stitch'/><feColorMatrix values='0.7 0 0 0 0.5 0.7 0 0 0 0.5 0.7 0 0 0 0.5 0 0 0 0 1'/></filter><rect width='300' height='300' filter='url(%23f)'/></svg>");
+
+  /*
+   * The relief filter, as a data URL so that the stylesheet needs no markup. It reads the brightness of the layer as height, multiplies that by a ramp that rises over 3px from the outline, lights the result from the upper left, and darkens the low parts. A flat, clean face comes out as mid gray, which hard-light leaves unchanged.
+   *
+   * Chromium measures slopes in device pixels, so the same surfaceScale looks twice as steep on a 1x screen as on a 2x screen. The first filter is for a 2x screen. The two media queries swap in a copy with surfaceScale 0.6 or 1.8, which keeps the look the same. WebKit measures the same way and needs steeper values, which the fallback at the end of this file gives it.
+   *
+   * The filter region is larger than the box. WebKit finds the edge of the plate only where the region holds transparent pixels around it.
+   */
+  --plate-relief: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><filter id='relief' x='-.1' y='-.3' width='1.2' height='1.6' color-interpolation-filters='sRGB'><feColorMatrix in='SourceGraphic' type='luminanceToAlpha' result='wear'/><feGaussianBlur in='SourceAlpha' stdDeviation='2.2'/><feComponentTransfer result='ramp'><feFuncA type='table' tableValues='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .048 .097 .145 .195 .245 .296 .349 .403 .46 .519 .581 .647 .719 .797 .885 .986 1 1 1 1'/></feComponentTransfer><feComposite in='wear' in2='ramp' operator='arithmetic' k1='1' k2='0' k3='0' k4='0' result='height'/><feDiffuseLighting in='height' surfaceScale='1.2' diffuseConstant='1' lighting-color='white' result='diffuse'><feDistantLight azimuth='235' elevation='30'/></feDiffuseLighting><feSpecularLighting in='height' surfaceScale='1.2' specularConstant='.35' specularExponent='20' lighting-color='white' result='shine'><feDistantLight azimuth='235' elevation='30'/></feSpecularLighting><feComposite in='shine' in2='diffuse' operator='arithmetic' k1='0' k2='1' k3='1' k4='0' result='lit'/><feColorMatrix in='SourceGraphic' type='matrix' values='.117 .393 .04 0 .45 .117 .393 .04 0 .45 .117 .393 .04 0 .45 0 0 0 1 0' result='dirt'/><feComposite in='lit' in2='dirt' operator='arithmetic' k1='1' k2='0' k3='0' k4='0'/><feComposite in2='SourceAlpha' operator='in'/></filter></svg>#relief");
+
+  @media (resolution < 1.5dppx) {
+    --plate-relief: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><filter id='relief' x='-.1' y='-.3' width='1.2' height='1.6' color-interpolation-filters='sRGB'><feColorMatrix in='SourceGraphic' type='luminanceToAlpha' result='wear'/><feGaussianBlur in='SourceAlpha' stdDeviation='2.2'/><feComponentTransfer result='ramp'><feFuncA type='table' tableValues='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .048 .097 .145 .195 .245 .296 .349 .403 .46 .519 .581 .647 .719 .797 .885 .986 1 1 1 1'/></feComponentTransfer><feComposite in='wear' in2='ramp' operator='arithmetic' k1='1' k2='0' k3='0' k4='0' result='height'/><feDiffuseLighting in='height' surfaceScale='0.6' diffuseConstant='1' lighting-color='white' result='diffuse'><feDistantLight azimuth='235' elevation='30'/></feDiffuseLighting><feSpecularLighting in='height' surfaceScale='0.6' specularConstant='.35' specularExponent='20' lighting-color='white' result='shine'><feDistantLight azimuth='235' elevation='30'/></feSpecularLighting><feComposite in='shine' in2='diffuse' operator='arithmetic' k1='0' k2='1' k3='1' k4='0' result='lit'/><feColorMatrix in='SourceGraphic' type='matrix' values='.117 .393 .04 0 .45 .117 .393 .04 0 .45 .117 .393 .04 0 .45 0 0 0 1 0' result='dirt'/><feComposite in='lit' in2='dirt' operator='arithmetic' k1='1' k2='0' k3='0' k4='0'/><feComposite in2='SourceAlpha' operator='in'/></filter></svg>#relief");
+  }
+
+  @media (resolution >= 2.5dppx) {
+    --plate-relief: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><filter id='relief' x='-.1' y='-.3' width='1.2' height='1.6' color-interpolation-filters='sRGB'><feColorMatrix in='SourceGraphic' type='luminanceToAlpha' result='wear'/><feGaussianBlur in='SourceAlpha' stdDeviation='2.2'/><feComponentTransfer result='ramp'><feFuncA type='table' tableValues='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .048 .097 .145 .195 .245 .296 .349 .403 .46 .519 .581 .647 .719 .797 .885 .986 1 1 1 1'/></feComponentTransfer><feComposite in='wear' in2='ramp' operator='arithmetic' k1='1' k2='0' k3='0' k4='0' result='height'/><feDiffuseLighting in='height' surfaceScale='1.8' diffuseConstant='1' lighting-color='white' result='diffuse'><feDistantLight azimuth='235' elevation='30'/></feDiffuseLighting><feSpecularLighting in='height' surfaceScale='1.8' specularConstant='.35' specularExponent='20' lighting-color='white' result='shine'><feDistantLight azimuth='235' elevation='30'/></feSpecularLighting><feComposite in='shine' in2='diffuse' operator='arithmetic' k1='0' k2='1' k3='1' k4='0' result='lit'/><feColorMatrix in='SourceGraphic' type='matrix' values='.117 .393 .04 0 .45 .117 .393 .04 0 .45 .117 .393 .04 0 .45 0 0 0 1 0' result='dirt'/><feComposite in='lit' in2='dirt' operator='arithmetic' k1='1' k2='0' k3='0' k4='0'/><feComposite in2='SourceAlpha' operator='in'/></filter></svg>#relief");
+  }
+}
+
+.plate {
+  /* Shape. */
+  --cut: 10px; /* The size of a corner cut. */
+  --cut-vary: 2.5px; /* How far one corner may differ from --cut. */
+  --ease: 1.6px; /* How far each of the eight corners is rounded. Keep it under 0.7 times the smallest cut. */
+  --nick: 3.5px; /* The depth of the deepest chip. 0px gives clean edges. */
+  --wobble: 1px; /* How far an edge may leave a straight line. */
+  --bw: 2px; /* Border width. */
+  --bevel: 3px; /* The width of the chamfer inside the border. The relief filter lights a chamfer of 3px. */
+  --lip: 7px; /* The visible thickness of the plate below its face. */
+
+  /* Color. Everything comes from --tone unless a tone sets it. */
+  --tone: #7b8a22;
+  --face: var(--tone);
+  --face-hi: oklch(from var(--tone) calc(l + 0.1) calc(c * 1.1) h);
+  --face-lo: oklch(from var(--tone) calc(l - 0.05) c h);
+  --bevel-tone: oklch(from var(--tone) calc(l + 0.2) calc(c * 1.35) calc(h - 6));
+  --edge: oklch(from var(--tone) calc(l * 0.36) calc(c * 0.7) h);
+  --side: oklch(from var(--tone) calc(l * 0.66) calc(c * 0.9) h);
+  --shade: oklch(from var(--tone) calc(l * 0.6) c h / 0.55);
+  --ink: #f1e8cd;
+  --ink-shadow: oklch(from var(--tone) calc(l * 0.4) calc(c * 0.7) h);
+  --glow: oklch(from var(--tone) 0.86 calc(c * 1.5) h / 0.45);
+  --ground-shadow: rgb(0 0 0 / 0.5);
+
+  /* Wear. Each texture can be none. */
+  --patches: var(--tex-patches); /* A multiply texture over the face. */
+  --flecks: var(--tex-flecks); /* Dark specks in the wear map. */
+  --fleck-size: 260px; /* The size of one tile of specks. A larger tile gives larger specks with more room between them. */
+  --bumps: var(--tex-bumps); /* A slow rise and fall in the wear map. */
+  --scratch: #0006; /* The color of a scratch in the wear map. Transparent removes the scratches. */
+  --relief: 0.9; /* The strength of the relief layer, from 0 to 1. */
+
+  /* Light. plates.js moves --light-x and --light-y. */
+  --light-color: oklch(from var(--tone) 0.93 calc(c * 1.4) h);
+  --light-x: 50%;
+  --light-y: 0%;
+
+  --r1: random(0, 1);
+  --r2: random(0, 1);
+  --r3: random(0, 1);
+  --r4: random(0, 1);
+  --r5: random(0, 1);
+  --r6: random(0, 1);
+  --r7: random(0, 1);
+  --r8: random(0, 1);
+  --r9: random(0, 1);
+  --r10: random(0, 1);
+  --r11: random(0, 1);
+  --r12: random(0, 1);
+  --r13: random(0, 1);
+  --r14: random(0, 1);
+  --r15: random(0, 1);
+  --r16: random(0, 1);
+
+  --cut-tl: calc(var(--cut) + (var(--r1) - 0.5) * 2 * var(--cut-vary));
+  --cut-tr: calc(var(--cut) + (var(--r2) - 0.5) * 2 * var(--cut-vary));
+  --cut-br: calc(var(--cut) + (var(--r3) - 0.5) * 2 * var(--cut-vary));
+  --cut-bl: calc(var(--cut) + (var(--r4) - 0.5) * 2 * var(--cut-vary));
+
+  /* The outer outline, and an inner one with shallower chips and the opposite sway. */
+  --outline: --plate-path() --plate-path(calc(var(--bw) * 0.586), 0.6, -0.8);
+  /* The face alone, for a layer that sits inside the border. */
+  --face-outline: --plate-path(calc(var(--bw) * 0.586), 0.6, -0.8);
+
+  /* The chamfer: one even band inside the border. The relief layer lights it by direction. */
+  --chamfer: inset 0 0 0 var(--bevel) var(--bevel-tone);
+
+  --press: 0px; /* How far the plate is pushed down. */
+  --press-depth: max(1px, var(--lip) - 2px);
+
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  border: var(--bw) solid var(--edge);
+  border-radius: 4px;
+  border-shape: var(--outline);
+  color: var(--ink);
+  text-shadow:
+    0 2px 0 var(--ink-shadow),
+    0 3px 5px rgb(0 0 0 / 0.3);
+  background:
+    linear-gradient(100deg, #fff0 calc(var(--sheen) - 36px), rgb(255 255 255 / 0.22) var(--sheen), #fff0 calc(var(--sheen) + 36px)),
+    var(--patches) calc(var(--r14) * -420px) calc(var(--r13) * -420px) / 420px,
+    var(--tex-grain) calc(var(--r16) * -200px) calc(var(--r15) * -200px) / 200px,
+    radial-gradient(70% 120% at 50% 0%, var(--face-hi), transparent 80%),
+    linear-gradient(var(--face), var(--face-lo));
+  background-blend-mode: normal, multiply, soft-light, normal, normal;
+  background-origin: border-box;
+  box-shadow:
+    var(--chamfer),
+    inset 0 0 14px 2px var(--shade),
+    /* The lip: the side of the plate, then its outline. */
+    0 calc(var(--lip) - var(--press) - var(--bw)) 0 calc(var(--bw) * -1) var(--side),
+    0 calc(var(--lip) - var(--press)) 0 0 var(--edge),
+    /* The shadow on the ground, and an optional glow. */
+    0 calc(var(--lip) - var(--press) + 5px) 10px -1px var(--ground-shadow),
+    0 -2px 16px -2px var(--glow);
+  translate: 0 var(--press);
+  /* Only the move is animated. The lip is a box shadow, and a box shadow that animates repaints the plate and its filter on every frame. */
+  transition:
+    translate 80ms ease-out,
+    --light-size 220ms ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  /* The relief layer. Its background is a wear map: white is clean and high, black is worn and low. The filter turns the map into light and shade, and the blend mode lays that over the face. */
+  &::before {
+    --chip-x: calc(var(--cut-tl) + 9px - var(--r5) * (var(--cut-tl) + 18px));
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-shape: var(--face-outline);
+    background:
+      /* A crack that runs into the face from the chip in the top edge. */
+      linear-gradient(to bottom left, #0000 calc(50% - 0.8px), var(--chip-crack, var(--scratch)) 50%, #0000 calc(50% + 0.8px)) calc(var(--r5) * 50% + var(--chip-x)) 0 / 8px calc(var(--nick) * var(--r6) * 5) no-repeat,
+      /* Keep the middle of the face clean, so the wear gathers at the edges and stays off the label. */
+      radial-gradient(closest-side, #fff 50%, #fff0 100%),
+      /* Three scratches. */
+      linear-gradient(to top right, #0000 calc(50% - 0.6px), var(--scratch) 50%, #0000 calc(50% + 0.6px)) calc(var(--r13) * 100%) calc(var(--r16) * 100%) / 44px 8px no-repeat,
+      linear-gradient(to bottom right, #0000 calc(50% - 0.6px), var(--scratch) 50%, #0000 calc(50% + 0.6px)) calc(var(--r14) * 100%) calc(var(--r15) * 100%) / 26px 11px no-repeat,
+      linear-gradient(to top right, #0000 calc(50% - 0.5px), var(--scratch) 50%, #0000 calc(50% + 0.5px)) calc(var(--r12) * 100%) calc(var(--r13) * 100%) / 16px 12px no-repeat,
+      var(--flecks) calc(var(--r15) * -1 * var(--fleck-size)) calc(var(--r16) * -1 * var(--fleck-size)) / var(--fleck-size),
+      var(--bumps) calc(var(--r13) * -300px) calc(var(--r14) * -300px) / 300px,
+      #fff;
+    background-blend-mode: normal, normal, normal, normal, normal, multiply, multiply;
+    filter: var(--plate-relief);
+    mix-blend-mode: hard-light;
+    opacity: var(--relief);
+  }
+
+  /* The edge light: a copy of the border in a bright color, shown only near --light-x and --light-y. It stays invisible, with no glow filter, until something lights the plate. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(--bw) * -1);
+    z-index: -1;
+    border: var(--bw) solid var(--light-color);
+    border-shape: var(--outline);
+    background: radial-gradient(circle at var(--light-x) var(--light-y), oklch(from var(--light-color) l c h / 0.3), transparent var(--light-size));
+    mask-image: radial-gradient(circle at var(--light-x) var(--light-y), #000, transparent var(--light-size));
+    mask-repeat: no-repeat;
+    opacity: 0;
+    transition: opacity 220ms ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  &:is([data-lit], [aria-pressed="true"], [aria-expanded="true"])::after {
+    opacity: 1;
+    filter: drop-shadow(0 0 3px var(--light-color));
+  }
+
+  /* Light the chamfer with four inset shadows and no SVG filter. The wear map goes with the filter, so this plate is clean. */
+  &[data-relief="shadows"] {
+    --bevel-hi: oklch(from var(--bevel-tone) calc(l + 0.08) c h);
+    --bevel-lo: oklch(from var(--tone) calc(l * 0.62) c h);
+    --chamfer:
+      inset 0 var(--bevel) 0 0 var(--bevel-hi),
+      inset var(--bevel) 0 0 0 var(--bevel-tone),
+      inset 0 calc(var(--bevel) * -1) 0 0 var(--bevel-lo),
+      inset calc(var(--bevel) * -1) 0 0 0 var(--bevel-lo);
+
+    &::before {
+      display: none;
+    }
+  }
+
+  /* A plate that holds a light source keeps its edge light on. plates.js sets this attribute. */
+  &[data-lit] {
+    --light-size: 190px;
+  }
+
+  /* A plate that is a button. */
+  &:is(button, a, [role="button"]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55em;
+    max-width: 100%;
+    min-height: 2.9em;
+    padding: 0.5em 1.4em 0.55em;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    text-decoration: none;
+    text-wrap: balance;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+
+    & > svg {
+      flex: none;
+      width: 1.35em;
+      height: 1.35em;
+      color: var(--icon, currentColor);
+      fill: currentColor;
+      filter: drop-shadow(0 2px 0 var(--ink-shadow));
+    }
+
+    &[data-size="hero"] {
+      --cut: 13px;
+      --nick: 5px;
+      --lip: 9px;
+      --fleck-size: 420px;
+      min-height: 1.9em;
+      padding: 0.22em 1.5em 0.26em;
+      font-size: 2.3em;
+      letter-spacing: 0.1em;
+    }
+
+    /* Hover: the edge lights up near the pointer, and one sheen crosses the face. A touch screen has no hover, and there a hover style sticks after a tap, so this is for a mouse or a pen only. */
+    @media (hover: hover) {
+      &:hover:not(:disabled, [aria-disabled="true"]) {
+        --light-size: 120px;
+
+        &::after {
+          opacity: 1;
+          filter: drop-shadow(0 0 3px var(--light-color));
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+          --sheen: 140%;
+          transition:
+            translate 80ms ease-out,
+            --light-size 220ms ease-out,
+            --sheen 700ms ease-out;
+        }
+      }
+    }
+
+    &[data-lit]:hover {
+      --light-size: 230px;
+    }
+
+    &:active,
+    &[aria-pressed="true"] {
+      --press: var(--press-depth);
+    }
+
+    /*
+     * A pressed plate moves down, and the browser tests a click against the moved shape. A press near the top edge then ends outside the plate, and the click is lost. During a press, the edge light stays where the plate was and turns invisible, so it still catches the pointer there.
+     */
+    &:active:not([aria-pressed="true"])::after {
+      translate: 0 calc(var(--press) * -1);
+      opacity: 0;
+      transition: translate 80ms ease-out;
+
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+
+    /* A toggle that is on stays down, and its whole edge is lit. A button that holds a drawer open is lit the same way and stays up. */
+    &:is([aria-pressed="true"], [aria-expanded="true"])::after {
+      background: none;
+      mask-image: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus, #fff3c4);
+      outline-offset: 3px;
+    }
+
+    &:disabled,
+    &[aria-disabled="true"] {
+      --press: var(--press-depth);
+      --glow: transparent;
+      cursor: not-allowed;
+      filter: saturate(0.25) brightness(0.72);
+    }
+  }
+
+  /* Tone: soot. A dark plate with a thin bronze edge and no lip. */
+  &[data-tone="soot"] {
+    --tone: #2a2622;
+    --face: #2d2925;
+    --face-hi: #3a352f;
+    --face-lo: #24211d;
+    --edge: #84755a;
+    --shade: rgb(0 0 0 / 0.5);
+    --bw: 1.5px;
+    --bevel: 0px;
+    --lip: 0px;
+    --cut: 11px;
+    --nick: 1.6px;
+    --glow: transparent;
+    --ink: #dccfae;
+    --ink-shadow: #0d0b09;
+    --icon: #c9b07a;
+    --patches: none;
+    --flecks: none;
+    --relief: 0.45;
+    --light-color: #f3dfaa;
+    --ground-shadow: rgb(0 0 0 / 0.65);
+  }
+
+  /* Look: cityline. Rounder corners, a thick outline, clean faces, and few chips. */
+  [data-plates="cityline"] & {
+    --tone: #8abf3a;
+    --cut: 12px;
+    --cut-vary: 1.5px;
+    --ease: 4.5px;
+    --nick: 1.5px;
+    --wobble: 0.7px;
+    --bw: 3px;
+    --lip: 7px;
+    --edge: #25371a;
+    --side: #5d9025;
+    --bevel-tone: #b3dd5f;
+    --ink: #1f3317;
+    --ink-shadow: rgb(255 255 255 / 0.25);
+    --icon: currentColor;
+    --glow: transparent;
+    --patches: var(--tex-patches-faint);
+    --flecks: none;
+    --bumps: none;
+    --scratch: #0003;
+    --relief: 0.7;
+    --ground-shadow: rgb(0 0 0 / 0.4);
+    text-shadow: 0 1px 0 var(--ink-shadow);
+
+    &[data-size="hero"] {
+      --cut: 15px;
+      --nick: 2px;
+      --lip: 9px;
+    }
+
+    &[data-tone="soot"] {
+      --tone: #383533;
+      --face: #3a3734;
+      --face-hi: #45413d;
+      --face-lo: #32302d;
+      --edge: #181615;
+      --side: #262321;
+      --bevel: 2px;
+      --bevel-tone: #56514c;
+      --lip: 5px;
+      --bw: 3px;
+      --cut: 10px;
+      --nick: 1px;
+      --ink: #efe3c4;
+      --ink-shadow: rgb(0 0 0 / 0.5);
+      --icon: #d6bd84;
+      --patches: none;
+      --relief: 0.6;
+      --light-color: #fff0c2;
+    }
+  }
+}
+
+/* A plate that is a button or a chip sets its own display, which would beat the hidden attribute. */
+.plate[hidden] {
+  display: none !important;
+}
+
+/*
+ * Stone text: a heading cut from the same stone as a plate. The element holds the text and draws the outline and the depth below the letters. ::before repeats the text as the face, and ::after repeats it as the relief layer. Both read the text from a data-text attribute, with an empty alternative text so that a screen reader says the heading one time.
+ */
+.stone-text {
+  --tone: #8c9c27;
+  --face-hi: oklch(from var(--tone) calc(l + 0.15) calc(c * 1.15) calc(h - 5));
+  --face-lo: oklch(from var(--tone) calc(l - 0.09) c h);
+  --edge: oklch(from var(--tone) calc(l * 0.3) calc(c * 0.6) h);
+  --side: oklch(from var(--tone) calc(l * 0.6) calc(c * 0.9) h);
+  --glow: oklch(from var(--tone) 0.86 calc(c * 1.5) h / 0.3);
+  --relief: 0.9;
+  --r13: random(0, 1);
+  --r14: random(0, 1);
+  --r15: random(0, 1);
+  --r16: random(0, 1);
+
+  position: relative;
+  isolation: isolate;
+  white-space: nowrap;
+  color: var(--side);
+  -webkit-text-stroke: 0.07em var(--edge);
+  paint-order: stroke fill;
+  /* Seven steps of the side color make the depth, then the outline of its lower edge, then the shadow on the ground and the glow. */
+  text-shadow:
+    0 0.012em 0 var(--side),
+    0 0.024em 0 var(--side),
+    0 0.036em 0 var(--side),
+    0 0.048em 0 var(--side),
+    0 0.06em 0 var(--side),
+    0 0.072em 0 var(--side),
+    0 0.084em 0 var(--side),
+    0 0.105em 0 var(--edge),
+    0 0.2em 0.16em rgb(0 0 0 / 0.5),
+    0 0 0.4em var(--glow);
+
+  &::before,
+  &::after {
+    content: attr(data-text);
+    content: attr(data-text) / "";
+    position: absolute;
+    inset: 0;
+    color: transparent;
+    -webkit-text-stroke: 0;
+    text-shadow: none;
+    -webkit-background-clip: text;
+    background-clip: text;
+    pointer-events: none;
+  }
+
+  /* The face. */
+  &::before {
+    background-image:
+      var(--tex-patches),
+      var(--tex-grain),
+      linear-gradient(var(--face-hi) 12%, var(--tone) 55%, var(--face-lo) 92%);
+    background-position:
+      calc(var(--r14) * -420px) calc(var(--r13) * -420px),
+      calc(var(--r16) * -200px) calc(var(--r15) * -200px),
+      0 0;
+    background-size: 420px, 200px, auto;
+    background-blend-mode: multiply, soft-light, normal;
+  }
+
+  /* The relief layer: a wear map in the shape of the letters, lit by the same filter as a plate. */
+  &::after {
+    background-image:
+      linear-gradient(to top right, #0000 calc(50% - 0.7px), #0007 50%, #0000 calc(50% + 0.7px)),
+      linear-gradient(to bottom right, #0000 calc(50% - 0.7px), #0007 50%, #0000 calc(50% + 0.7px)),
+      var(--tex-flecks),
+      var(--tex-bumps),
+      linear-gradient(#fff, #fff);
+    background-position:
+      calc(var(--r13) * 100%) calc(var(--r16) * 100%),
+      calc(var(--r14) * 100%) calc(var(--r15) * 100%),
+      calc(var(--r15) * -260px) calc(var(--r16) * -260px),
+      calc(var(--r13) * -3em) calc(var(--r14) * -3em),
+      0 0;
+    /* The scratches and the bumps are sized in em, so a small title and a large one carry the same marks. The specks keep the fixed tile of a plate: in em they grew with the title, and the user found them too large. */
+    background-size: 0.42em 0.09em, 0.26em 0.12em, 260px, 3em, auto;
+    background-repeat: no-repeat, no-repeat, repeat, repeat, repeat;
+    background-blend-mode: normal, normal, multiply, multiply, normal;
+    filter: var(--plate-relief);
+    mix-blend-mode: hard-light;
+    opacity: var(--relief);
+  }
+}
+
+/*
+ * A browser without border-shape, which is every browser on an iPhone or iPad today. corner-shape cuts the corners at 45 degrees, each with its own random size, and the border and shadows follow them. The edges have no chips. The relief layer and the edge light take the same corners. Where corner-shape is missing too, the corners are round.
+ */
+@supports not (border-shape: shape(from 0 0, line to 1px 1px, close)) {
+  /* WebKit needs a surfaceScale of about 2.3 times the one that Chromium needs for the same look. Measured in December 2026 with WebKit 27.2. */
+  :root {
+    --plate-relief: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><filter id='relief' x='-.1' y='-.3' width='1.2' height='1.6' color-interpolation-filters='sRGB'><feColorMatrix in='SourceGraphic' type='luminanceToAlpha' result='wear'/><feGaussianBlur in='SourceAlpha' stdDeviation='2.2'/><feComponentTransfer result='ramp'><feFuncA type='table' tableValues='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .048 .097 .145 .195 .245 .296 .349 .403 .46 .519 .581 .647 .719 .797 .885 .986 1 1 1 1'/></feComponentTransfer><feComposite in='wear' in2='ramp' operator='arithmetic' k1='1' k2='0' k3='0' k4='0' result='height'/><feDiffuseLighting in='height' surfaceScale='2.7' diffuseConstant='1' lighting-color='white' result='diffuse'><feDistantLight azimuth='235' elevation='30'/></feDiffuseLighting><feSpecularLighting in='height' surfaceScale='2.7' specularConstant='.35' specularExponent='20' lighting-color='white' result='shine'><feDistantLight azimuth='235' elevation='30'/></feSpecularLighting><feComposite in='shine' in2='diffuse' operator='arithmetic' k1='0' k2='1' k3='1' k4='0' result='lit'/><feColorMatrix in='SourceGraphic' type='matrix' values='.117 .393 .04 0 .45 .117 .393 .04 0 .45 .117 .393 .04 0 .45 0 0 0 1 0' result='dirt'/><feComposite in='lit' in2='dirt' operator='arithmetic' k1='1' k2='0' k3='0' k4='0'/><feComposite in2='SourceAlpha' operator='in'/></filter></svg>#relief");
+
+    @media (resolution < 1.5dppx) {
+      --plate-relief: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><filter id='relief' x='-.1' y='-.3' width='1.2' height='1.6' color-interpolation-filters='sRGB'><feColorMatrix in='SourceGraphic' type='luminanceToAlpha' result='wear'/><feGaussianBlur in='SourceAlpha' stdDeviation='2.2'/><feComponentTransfer result='ramp'><feFuncA type='table' tableValues='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .048 .097 .145 .195 .245 .296 .349 .403 .46 .519 .581 .647 .719 .797 .885 .986 1 1 1 1'/></feComponentTransfer><feComposite in='wear' in2='ramp' operator='arithmetic' k1='1' k2='0' k3='0' k4='0' result='height'/><feDiffuseLighting in='height' surfaceScale='1.4' diffuseConstant='1' lighting-color='white' result='diffuse'><feDistantLight azimuth='235' elevation='30'/></feDiffuseLighting><feSpecularLighting in='height' surfaceScale='1.4' specularConstant='.35' specularExponent='20' lighting-color='white' result='shine'><feDistantLight azimuth='235' elevation='30'/></feSpecularLighting><feComposite in='shine' in2='diffuse' operator='arithmetic' k1='0' k2='1' k3='1' k4='0' result='lit'/><feColorMatrix in='SourceGraphic' type='matrix' values='.117 .393 .04 0 .45 .117 .393 .04 0 .45 .117 .393 .04 0 .45 0 0 0 1 0' result='dirt'/><feComposite in='lit' in2='dirt' operator='arithmetic' k1='1' k2='0' k3='0' k4='0'/><feComposite in2='SourceAlpha' operator='in'/></filter></svg>#relief");
+    }
+
+    @media (resolution >= 2.5dppx) {
+      --plate-relief: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><filter id='relief' x='-.1' y='-.3' width='1.2' height='1.6' color-interpolation-filters='sRGB'><feColorMatrix in='SourceGraphic' type='luminanceToAlpha' result='wear'/><feGaussianBlur in='SourceAlpha' stdDeviation='2.2'/><feComponentTransfer result='ramp'><feFuncA type='table' tableValues='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .048 .097 .145 .195 .245 .296 .349 .403 .46 .519 .581 .647 .719 .797 .885 .986 1 1 1 1'/></feComponentTransfer><feComposite in='wear' in2='ramp' operator='arithmetic' k1='1' k2='0' k3='0' k4='0' result='height'/><feDiffuseLighting in='height' surfaceScale='4' diffuseConstant='1' lighting-color='white' result='diffuse'><feDistantLight azimuth='235' elevation='30'/></feDiffuseLighting><feSpecularLighting in='height' surfaceScale='4' specularConstant='.35' specularExponent='20' lighting-color='white' result='shine'><feDistantLight azimuth='235' elevation='30'/></feSpecularLighting><feComposite in='shine' in2='diffuse' operator='arithmetic' k1='0' k2='1' k3='1' k4='0' result='lit'/><feColorMatrix in='SourceGraphic' type='matrix' values='.117 .393 .04 0 .45 .117 .393 .04 0 .45 .117 .393 .04 0 .45 0 0 0 1 0' result='dirt'/><feComposite in='lit' in2='dirt' operator='arithmetic' k1='1' k2='0' k3='0' k4='0'/><feComposite in2='SourceAlpha' operator='in'/></filter></svg>#relief");
+    }
+  }
+
+  .plate {
+    border-radius: var(--cut-tl) var(--cut-tr) var(--cut-br) var(--cut-bl);
+    corner-shape: bevel;
+
+    &::before {
+      --trim: calc(var(--bw) * 0.586);
+      --chip-crack: #0000;
+      border-radius: calc(var(--cut-tl) - var(--trim)) calc(var(--cut-tr) - var(--trim)) calc(var(--cut-br) - var(--trim)) calc(var(--cut-bl) - var(--trim));
+      corner-shape: bevel;
+    }
+
+    &::after {
+      border-radius: var(--cut-tl) var(--cut-tr) var(--cut-br) var(--cut-bl);
+      corner-shape: bevel;
+    }
+  }
+}

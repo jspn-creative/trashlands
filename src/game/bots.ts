@@ -1,10 +1,48 @@
 import { Blob } from "./blob";
 import { classForMass, WORLD_SIZE } from "./config";
-import { BotTuning } from "./league";
 import { Rng } from "./rng";
 import { TrashField, TrashItem } from "./trash";
 
 export type Persona = "grazer" | "hunter" | "sweeper" | "opportunist";
+
+/** How sharp the rival bots play. Each map sets its own tier in maps.ts, and a later map has sharper bots. */
+export interface BotTuning {
+  /** Seconds between AI decisions. */
+  reaction: number;
+  /** Bot top-speed relative to the player. */
+  speedMult: number;
+  /** How far a Hunter looks for prey. */
+  huntRange: number;
+  /** Seconds at match start during which bots won't hunt the player. */
+  graceSeconds: number;
+  /** Chance per decision that a bot grazes a mediocre target instead of the best one. */
+  sloppiness: number;
+  /** Bots' combo multiplier is capped here (the player always reaches ×5). */
+  comboCap: number;
+  /** Class lead over the player at which a bot starts slacking (rubber-band). */
+  lazyLead: number;
+}
+
+/** One tuning per bot tier, from the first map to the last. */
+const BOT_TUNINGS: BotTuning[] = [
+  // Tier 0, Junkyard Park: a first map you're supposed to win. Slow, sloppy, combo-capped.
+  { reaction: 1.1, speedMult: 0.72, huntRange: 700, graceSeconds: 30, sloppiness: 0.4, comboCap: 2, lazyLead: 1 },
+  // Tier 1, Boardwalk Dump.
+  { reaction: 0.65, speedMult: 0.88, huntRange: 1200, graceSeconds: 12, sloppiness: 0.18, comboCap: 3, lazyLead: 2 },
+  // Tier 2, The Deep End: sharp bots.
+  { reaction: 0.45, speedMult: 0.96, huntRange: 1600, graceSeconds: 6, sloppiness: 0.08, comboCap: 4, lazyLead: 2 },
+  // Tier 3, Junk Orbit: near-flawless bots.
+  { reaction: 0.35, speedMult: 1.0, huntRange: 1900, graceSeconds: 5, sloppiness: 0.04, comboCap: 5, lazyLead: 2 },
+  // Tier 4, Scrap City: elite bots.
+  { reaction: 0.28, speedMult: 1.04, huntRange: 2200, graceSeconds: 4, sloppiness: 0.02, comboCap: 5, lazyLead: 2 },
+];
+
+/** The highest bot tier. */
+export const MAX_BOT_TIER = BOT_TUNINGS.length - 1;
+
+export function botTuning(tier: number): BotTuning {
+  return BOT_TUNINGS[Math.max(0, Math.min(tier, MAX_BOT_TIER))];
+}
 
 export interface BotContext {
   blobs: Blob[];
@@ -218,7 +256,7 @@ export class BotDriver {
       }
     }
 
-    // 4) Graze: best value-per-distance edible trash nearby. Low-league bots
+    // 4) Graze: best value-per-distance edible trash nearby. Low-tier bots
     // are sloppy — sometimes they shuffle off to whatever edible thing is
     // around instead of the best pick, which also breaks their combo chains.
     ctx.field.queryCircle(b.x, b.y, 700, ctx.buf);

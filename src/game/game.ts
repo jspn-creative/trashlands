@@ -1,8 +1,11 @@
 import { Application, Container, Graphics, Text, TextStyle } from "pixi.js";
+import { BackdropLayer, placeBackdrop } from "./backdrop";
 import { Blob } from "./blob";
-import { BotDriver, Persona } from "./bots";
+import { BotDriver, botTuning, BotTuning, MAX_BOT_TIER, Persona } from "./bots";
 import { Camera } from "./camera";
-import { CleanupLayer } from "./cleanup";
+import { buildGroundDecals } from "./decals";
+import { FlowerLayer } from "./flowers";
+import { buildGroundTexture } from "./groundTexture";
 import {
   BOT_COUNT,
   classForMass,
@@ -19,7 +22,6 @@ import { GoldenDeps, GoldenDumpster } from "./golden";
 import { buildHazard, Hazard } from "./hazards";
 import { COMBO_COLORS, Hud, LeaderboardRow } from "./hud";
 import { Input } from "./input";
-import { botTuning, BotTuning, MAX_LEAGUE } from "./league";
 import { MapSpec, SHORE } from "./maps";
 import { PowerupField, PowerupPickup } from "./powerups";
 import { Rng } from "./rng";
@@ -47,7 +49,7 @@ interface Particle {
 const PARTICLE_COLORS = [0xe8c97a, 0x8fd0e8, 0x9aa3c9, 0x8fbf8f];
 
 const POPUP_STYLE = new TextStyle({
-  fontFamily: ["Baloo 2", "Verdana", "sans-serif"],
+  fontFamily: ["Saira Condensed", "Arial Narrow", "sans-serif"],
   fontSize: 20,
   fontWeight: "800",
   fill: 0xfff3b0,
@@ -55,7 +57,7 @@ const POPUP_STYLE = new TextStyle({
 });
 
 const LABEL_STYLE = new TextStyle({
-  fontFamily: ["Baloo 2", "Verdana", "sans-serif"],
+  fontFamily: ["Saira Condensed", "Arial Narrow", "sans-serif"],
   fontSize: 13.5,
   fontWeight: "600",
   fill: 0xf2e9e4,
@@ -71,7 +73,7 @@ const BOT_ROSTER: { name: string; color: number; persona: Persona }[] = [
   { name: "Scrappy", color: 0x3fae7a, persona: "sweeper" },
   { name: "Whiff", color: 0x6e7f4a, persona: "hunter" },
 ];
-/** Second-league-and-up alternate for Crusty — swapped in once Opportunist unlocks. */
+/** Takes Musty's slot from bot tier 3 up. */
 const OPPORTUNIST: { name: string; color: number; persona: Persona } = {
   name: "Snatch",
   color: 0xe08a2c,
@@ -79,22 +81,16 @@ const OPPORTUNIST: { name: string; color: number; persona: Persona } = {
 };
 
 /**
- * Bot variety ramps with league so Compost/Curbside stay simple (grazers and
- * hunters only — the league you're supposed to win), Sweepers show up once
- * bots get sharp enough to work a zone, and Opportunists arrive at the top
- * tiers to punish anyone leaving a zone half-finished (PRD M8). The roster is
- * always 7 long — new personas swap in for an existing slot, never appended
- * past what BOT_COUNT actually iterates.
+ * Bot variety ramps with the bot tier of the map, so the first two maps stay simple (grazers and hunters only), Sweepers show up once bots get sharp enough to work a zone, and Opportunists arrive on the later maps to punish anyone leaving a zone half-finished (PRD M8). The roster is always 7 long: new personas swap in for an existing slot, never appended past what BOT_COUNT actually iterates.
  */
-function rosterForLeague(league: number): { name: string; color: number; persona: Persona }[] {
+function rosterForTier(tier: number): { name: string; color: number; persona: Persona }[] {
   return BOT_ROSTER.map((r, i) => {
-    if (r.persona === "sweeper" && league < 2) {
+    if (r.persona === "sweeper" && tier < 2) {
       return { name: "Crusty", color: 0xd9709c, persona: "grazer" as Persona };
     }
-    if (i === 4 && league >= 3) return OPPORTUNIST; // takes Musty's slot
-    // Trashlord (M11): elite roster — the last two grazers sharpen up too, so
-    // there's nowhere easy left to farm once you've reached the top league.
-    if (league >= MAX_LEAGUE && r.persona === "grazer") {
+    if (i === 4 && tier >= 3) return OPPORTUNIST; // takes Musty's slot
+    // The last map has an elite roster: the last two grazers sharpen up too, so there's nowhere easy left to farm.
+    if (tier >= MAX_BOT_TIER && r.persona === "grazer") {
       if (i === 0) return { name: r.name, color: r.color, persona: "hunter" as Persona };
       if (i === 2) return { name: r.name, color: r.color, persona: "opportunist" as Persona };
     }
@@ -103,7 +99,6 @@ function rosterForLeague(league: number): { name: string; color: number; persona
 }
 
 export interface MatchOptions {
-  league: number;
   seed: number;
   shakeEnabled: boolean;
   /** Equipped cosmetics (M3). */
@@ -113,6 +108,8 @@ export interface MatchOptions {
   map: MapSpec;
   /** Zen mode (M5): no timer, no lives, no bots, no hazards — just cleaning. */
   zen: boolean;
+  /** Dev capture: a grazer bot steers the player, so one seed always plays the same match. */
+  autopilot?: boolean;
   onEnd: (result: MatchResult) => void;
 }
 
@@ -151,11 +148,14 @@ interface ZoneView {
 export class Game {
   private readonly root = new Container();
   private readonly world = new Container();
+  /** Far layers under the world that move less than it, if the map has any. */
+  private readonly backdrop: BackdropLayer[];
   private readonly popupLayer = new Container();
   private readonly labelLayer = new Container();
   readonly player: Blob;
   private readonly blobs: Blob[] = [];
   private readonly bots: BotDriver[] = [];
+  private readonly autopilot: BotDriver | null = null;
   private readonly botLabels = new Map<Blob, Text>();
   private readonly crown: Graphics;
   private readonly field: TrashField;
@@ -166,7 +166,7 @@ export class Game {
   private readonly rng: Rng;
   private readonly tuning: BotTuning;
 
-  private readonly cleanup: CleanupLayer;
+  private readonly flowers: FlowerLayer;
   private readonly zoneViews: ZoneView[] = [];
   private readonly hazards: Hazard[] = [];
   private readonly powerups: PowerupField | null = null;
@@ -203,11 +203,20 @@ export class Game {
     private readonly opts: MatchOptions,
   ) {
     this.rng = new Rng(opts.seed);
-    this.tuning = botTuning(opts.league);
+    this.tuning = botTuning(opts.map.botTier);
 
-    this.world.addChild(opts.map.buildGround(this.rng));
-    this.cleanup = new CleanupLayer(app.renderer, this.rng);
-    this.world.addChild(this.cleanup.container);
+    // The grain multiplies into the ground under it. Ground that the map draws into `above`, such as bare dirt, sits over the grain and keeps clean.
+    const above = new Graphics();
+    this.world.addChild(opts.map.buildGround(this.rng, above));
+    const grain = opts.map.groundTexture && buildGroundTexture(opts.map.id);
+    if (grain) this.world.addChild(grain);
+    this.world.addChild(above);
+    const decals = opts.map.groundDecals && buildGroundDecals(opts.map.id, opts.seed, opts.map.groundDecals);
+    if (decals) this.world.addChild(decals);
+    // The grime layer that used to sit here drew 1,030 random numbers. Skipping them keeps a seeded match, and so a dev capture, the same as before that layer went away.
+    for (let i = 0; i < 1030; i++) this.rng.next();
+    this.flowers = new FlowerLayer(app.renderer);
+    this.world.addChild(this.flowers.container);
 
     const trashLayer = new Container();
     this.field = new TrashField(
@@ -237,11 +246,12 @@ export class Game {
     // Low-traction maps (Junk Orbit): everyone skids, players and bots alike.
     if (opts.map.drift) this.player.traction = 0.4;
     this.blobs.push(this.player);
+    if (opts.autopilot) this.autopilot = new BotDriver(this.player, "grazer", new Rng(opts.seed + 17));
 
     const blobLayer = new Container();
     blobLayer.addChild(this.player.container);
     // Zen is a solo cleanup — no rivals, no hazards, no clock (M5).
-    const roster = rosterForLeague(opts.league);
+    const roster = rosterForTier(opts.map.botTier);
     for (let i = 0; i < (opts.zen ? 0 : BOT_COUNT); i++) {
       const spec = roster[i % roster.length];
       const ang = (i / BOT_COUNT) * Math.PI * 2 + this.rng.range(-0.3, 0.3);
@@ -332,6 +342,8 @@ export class Game {
     this.joystick = new Graphics();
     this.joystick.visible = false;
 
+    this.backdrop = opts.map.buildBackdrop?.() ?? [];
+    for (const layer of this.backdrop) this.root.addChild(layer.view);
     this.root.addChild(this.world, this.joystick, this.reticle, this.hud.container);
     app.stage.addChild(this.root);
     app.ticker.add(this.tick);
@@ -368,13 +380,21 @@ export class Game {
     this.accumulator = 0;
   }
 
+  /** Dev capture: play `steps` fixed timesteps in one go, then hold still. */
+  advance(steps: number): void {
+    for (let i = steps; i > 0 && !this.over; i--) {
+      this.step(STEP);
+      this.render(STEP);
+    }
+    this.paused = true;
+  }
+
   destroy(): void {
     this.sound.stopAmbient();
     this.app.ticker.remove(this.tick);
     this.app.stage.removeChild(this.root);
     // Trash textures are cached module-wide; sprites must not destroy them.
     this.root.destroy({ children: true, texture: false });
-    this.cleanup.destroyTexture();
   }
 
   private frame(dt: number): void {
@@ -422,7 +442,6 @@ export class Game {
     }
 
     // Steering + movement.
-    this.player.update(dt, this.steerDir());
     const botCtx = {
       blobs: this.blobs,
       field: this.field,
@@ -434,6 +453,7 @@ export class Game {
           ? { active: true, x: this.golden.x, y: this.golden.y }
           : undefined,
     };
+    this.player.update(dt, this.autopilot ? this.autopilot.update(dt, botCtx) : this.steerDir());
     for (const driver of this.bots) {
       driver.blob.update(dt, driver.update(dt, botCtx));
     }
@@ -553,7 +573,7 @@ export class Game {
   private absorbTrash(blob: Blob, item: TrashItem, worldAngle: number): void {
     const prevMult = comboMult(blob.combo);
     blob.absorb(item.mass, item.sprite.texture, worldAngle);
-    // Bots' combos cap per league; the player can always chain to ×5.
+    // Bots' combos cap per bot tier; the player can always chain to ×5.
     const mult = blob.isPlayer
       ? comboMult(blob.combo)
       : Math.min(this.tuning.comboCap, comboMult(blob.combo));
@@ -576,10 +596,8 @@ export class Game {
     }
     this.burst(item.x, item.y, 4 + item.cls * 2, PARTICLE_COLORS[item.cls - 1], item.radius);
 
-    // The ground under eaten trash comes back clean (PRD §3.2).
     this.trashEaten++;
-    this.cleanup.clean(item.x, item.y, item.radius * 2.2 + 46);
-    this.cleanup.maybeFlower(item.x, item.y, this.rng);
+    this.flowers.maybeFlower(item.x, item.y, this.rng);
 
     // Zen milestones: a gentle cheer at every quarter of the map.
     if (this.opts.zen) {
@@ -597,8 +615,7 @@ export class Game {
   /** A zone just lost its last piece of trash — pay out and celebrate. */
   private zoneCleaned(zone: Zone, blob: Blob): void {
     blob.score += zone.bonus;
-    this.cleanup.clean(zone.x, zone.y, zone.radius * 1.05);
-    this.cleanup.flowerBurst(zone.x, zone.y, zone.radius, this.rng);
+    this.flowers.flowerBurst(zone.x, zone.y, zone.radius, this.rng);
     this.burst(zone.x, zone.y, 26, 0x9be86f, zone.radius * 0.5);
 
     if (blob.isPlayer) {
@@ -867,6 +884,7 @@ export class Game {
       ),
     );
     this.camera.apply(this.world, this.app.screen.width, this.app.screen.height);
+    placeBackdrop(this.backdrop, this.camera.x, this.camera.y, this.camera.zoom, this.app.screen.width, this.app.screen.height);
     const invZoom = 1 / this.camera.zoom;
 
     // Off-screen culling (M11 perf pass, PRD §4.2): skip drawing trash well
@@ -879,9 +897,6 @@ export class Game {
       this.camera.x + viewHalfW,
       this.camera.y + viewHalfH,
     );
-
-    // Apply this frame's cleanup-reveal stamps in one batch.
-    this.cleanup.flush();
 
     // Zone rings: live "N left" counter; cleaned zones fade away.
     for (const v of this.zoneViews) {
@@ -1108,7 +1123,7 @@ function buildZoneView(zone: Zone): ZoneView {
   const name = new Text({
     text: zone.name.toUpperCase(),
     style: new TextStyle({
-      fontFamily: ["Baloo 2", "Verdana", "sans-serif"],
+      fontFamily: ["Saira Condensed", "Arial Narrow", "sans-serif"],
       fontSize: 30,
       fontWeight: "800",
       letterSpacing: 2,
@@ -1125,7 +1140,7 @@ function buildZoneView(zone: Zone): ZoneView {
   const count = new Text({
     text: `${zone.remaining} left`,
     style: new TextStyle({
-      fontFamily: ["Baloo 2", "Verdana", "sans-serif"],
+      fontFamily: ["Saira Condensed", "Arial Narrow", "sans-serif"],
       fontSize: 20,
       fontWeight: "600",
       fill: 0xd8e8c9,

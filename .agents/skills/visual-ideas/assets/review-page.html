@@ -1,0 +1,500 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Review</title>
+<style>
+.wrap {
+  display: grid;
+  gap: 1rem;
+
+  & p { margin: 0; font-size: .9rem; }
+  & h3 { margin: 0 0 .4rem; font-size: 1rem; }
+  & ul { margin: .2rem 0 0; padding-left: 1.1rem; font-size: .9rem; }
+  /* The chat's own button classes set `display`, which beats the `hidden` attribute. Without this rule, a hidden button stays on the page. */
+  & [hidden] { display: none !important; }
+  /* After the user sends the answer, the page folds to one line, so it takes little room in the chat and shows that it was sent. */
+  &[data-sent] > :not(.sentline) { display: none; }
+  &:not([data-sent]) > .sentline { display: none; }
+}
+.sentline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem .75rem;
+  align-items: center;
+  justify-content: space-between;
+
+  & button { font-size: .8rem; }
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.viewer {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--muted);
+  aspect-ratio: 16 / 10;
+  user-select: none;
+  -webkit-user-select: none;
+
+  &[data-size="phone"] { aspect-ratio: auto; height: 34rem; }
+  & img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+  & .badge {
+    position: absolute;
+    left: .5rem;
+    top: .5rem;
+    padding: .15rem .3rem;
+    border-radius: var(--radius);
+    background: var(--background);
+  }
+  & .holds {
+    position: absolute;
+    right: .5rem;
+    bottom: .5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    justify-content: flex-end;
+
+    & button { touch-action: none; font-size: .8rem; }
+  }
+}
+.current {
+  display: grid;
+  gap: .5rem;
+
+  & .nav { display: flex; gap: .5rem; align-items: center; }
+  & .nav b { flex: 1; text-align: center; }
+  & #where { text-align: center; }
+  & textarea { width: 100%; min-height: 2.6rem; box-sizing: border-box; font-size: .85rem; }
+}
+.stars {
+  display: flex;
+  gap: .15rem;
+  align-items: center;
+
+  & button {
+    border: 0;
+    padding: 0 .1rem;
+    background: none;
+    color: var(--muted-foreground);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+
+    &[aria-pressed="true"] { color: var(--warning); }
+  }
+  & span { margin-left: .5rem; font-size: .85rem; }
+}
+.strip {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  padding-bottom: .4rem;
+
+  & .group { display: grid; gap: .3rem; align-content: start; }
+  & .group > small { white-space: nowrap; }
+  & .row { display: flex; gap: .4rem; }
+  & button {
+    position: relative;
+    flex: none;
+    width: 5.5rem;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: calc(var(--radius) - 2px);
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &[aria-pressed="true"] { border-color: var(--primary); }
+    & img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: calc(var(--radius) - 4px); }
+    & small { display: block; overflow: hidden; padding: .15rem; text-overflow: ellipsis; white-space: nowrap; font-size: .7rem; }
+    & .mark {
+      position: absolute;
+      right: .2rem;
+      top: .2rem;
+      padding: 0 .3rem;
+      border-radius: 1rem;
+      background: var(--background);
+      font-size: .7rem;
+    }
+  }
+}
+.decide {
+  display: grid;
+  gap: .5rem;
+
+  & button { display: grid; gap: .15rem; padding: .6rem .75rem; text-align: left; }
+}
+.changes {
+  display: grid;
+  gap: .6rem;
+
+  & .change {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+  }
+  & .change > span { display: grid; gap: .1rem; flex: 1 1 14rem; }
+}
+.send {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.label { font-size: .8rem; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <div class="sentline oc-box"><span><b>Sent.</b> <span id="sentwords"></span></span><button class="oc-button" data-variant="outline" id="reopen" type="button">Show the page</button></div>
+  <!-- A short title that names what the page is about, as plain text. The user tells several open pages apart by it. -->
+  <h3 id="title"></h3>
+  <!-- One or two sentences: what the user looks at and what you ask. Write them here as plain text, not in the script, because the chat quotes the static text of a page that is sent with answerLater. -->
+  <p id="intro"></p>
+  <div class="bar">
+    <div class="oc-segmented" id="sizes"></div>
+    <div class="oc-segmented" id="groupings"></div>
+  </div>
+  <div class="viewer" id="viewer">
+    <img id="big" alt="">
+    <div class="badge"><span class="oc-badge" id="badge"></span></div>
+    <div class="holds" id="holds"></div>
+  </div>
+  <div class="oc-box current">
+    <div class="nav">
+      <button class="oc-button" data-variant="outline" id="prev" type="button">Previous</button>
+      <b id="name"></b>
+      <button class="oc-button" data-variant="outline" id="next" type="button">Next</button>
+    </div>
+    <p class="oc-muted" id="where"></p>
+    <p class="oc-muted" id="remark"></p>
+    <button class="oc-button" data-variant="outline" id="pick" type="button"></button>
+    <div class="stars" id="stars"></div>
+    <textarea class="oc-input" id="note" placeholder="A note on this picture (optional)"></textarea>
+  </div>
+  <div class="strip" id="strip"></div>
+  <div class="oc-box" id="factsbox"><h3>Things to know</h3><ul id="facts"></ul></div>
+  <div class="oc-box decide" id="decidebox">
+    <h3>What next</h3>
+    <div class="changes" id="changes"></div>
+    <div class="oc-options decide" id="decisions"></div>
+    <p class="oc-muted">You can also write your own answer in the note field under this page and send that, with or without an option.</p>
+  </div>
+  <div class="send"><span class="oc-muted" id="summary"></span><button class="oc-button" id="send" type="button">Send</button></div>
+  <p class="label oc-muted">Template: visual-ideas · review-page · v8</p>
+</div>
+<script>
+// Fill in DATA and leave the rest as it is. Write every image as one complete absolute path in a quoted string, because the chat inlines only such paths.
+const DATA = {
+  // "proof": the pictures are screenshots of the real game. "concept": the pictures are generated.
+  kind: "proof",
+  // The sizes that every item has a picture for. One size hides the toggle.
+  sizes: [{ id: "desktop", label: "Desktop" }, { id: "phone", label: "Phone" }],
+  // Pictures to hold up against the current item, for example the game before the change. `images` holds one picture for every item. If items differ, for example several maps on one page, give each item its own picture under `holds: { <hold id>: { desktop: "..." } }`. A hold without a picture for the current item and size hides itself.
+  holds: [
+    // { id: "before", label: "Hold: before", badge: "The game before", tone: "info", images: { desktop: "/abs/path.jpg", phone: "/abs/path.jpg" } },
+  ],
+  // Ways to group the items in the strip. Leave empty for one flat row.
+  groupings: [
+    // { id: "model", label: "By model" },
+  ],
+  // The candidates. When the user chooses between candidates, give each candidate its own group, and put every picture of it in that group: the frame, a close crop, and the generated asset itself. `groups` gives the group name of the item under each grouping id. `remark` is one short sentence of fact, not a verdict on taste. An item can set its own `kind`. An item without a picture for a size shows its first size.
+  items: [
+    // { id: "a", name: "Fine lawn", groups: { model: "Seedream 5.5" }, images: { desktop: "/abs/path.jpg", phone: "/abs/path.jpg" }, thumb: "/abs/path.jpg", remark: "" },
+  ],
+  // Lets the user choose one item for each group of a grouping, for example one direction for each map. Set to null for no such choice.
+  pick: null, // { grouping: "map", label: "Choose this for", chosen: "✓ Chosen for" }. The same part can ask for an approval of each group: { grouping: "map", label: "Approve the look of", chosen: "✓ Approved:" }. An item with `pick: false` shows no button.
+  // Show stars and a note for each picture.
+  rate: true,
+  // What a rating is for, shown next to the stars.
+  rateHint: "Stars are optional.",
+  // Short facts that the user needs for the decision.
+  facts: [],
+  // The changes that this round made, when the user approves each one on its own. Each one gets a "Keep it" and a "Revert it" button, and one answer does not touch another. `label` names the change in the words that the user used for it, for example "Wider streets". `detail` says what it was before and what it is now. Name the picture that shows a change after that change.
+  changes: [
+    // { id: "streets", label: "Wider streets", detail: "150 units wide. It was 110." },
+  ],
+  // One choice between options, when the round has such a choice. Give the options labels that stand in a clear relation, for example "Yes" and "No". The user can also answer in their own words. No option removes work unless the user asked for that. An option names one action. Do not add a condition to it that leaves out a case, because a note or a rating from the user is a choice too.
+  decisions: [
+    // { id: "iterate", label: "Change something", detail: "Write what to change in the note." },
+  ],
+};
+
+const $ = (id) => document.getElementById(id);
+const state = { item: 0, size: DATA.sizes[0].id, grouping: DATA.groupings[0]?.id ?? null, decision: null, ratings: {}, notes: {}, picks: {}, changes: {} };
+const picture = (images) => images?.[state.size];
+const pickGroup = (it) => it.groups?.[DATA.pick?.grouping] ?? "";
+const current = () => DATA.items[state.item];
+const order = () => {
+  if (!state.grouping) return DATA.items.map((_, i) => i);
+  const names = [...new Set(DATA.items.map((it) => it.groups?.[state.grouping] ?? ""))];
+  return names.flatMap((n) => DATA.items.map((it, i) => ((it.groups?.[state.grouping] ?? "") === n ? i : -1)).filter((i) => i >= 0));
+};
+
+function segmented(host, entries, get, set) {
+  host.hidden = entries.length < 2;
+  for (const e of entries) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = e.label;
+    b.addEventListener("click", () => { set(e.id); draw(); });
+    host.append(b);
+  }
+  return () => [...host.children].forEach((b, i) => b.setAttribute("aria-pressed", String(entries[i].id === get())));
+}
+const syncSizes = segmented($("sizes"), DATA.sizes, () => state.size, (v) => (state.size = v));
+const syncGroupings = segmented($("groupings"), DATA.groupings, () => state.grouping, (v) => (state.grouping = v));
+
+function showCurrent() {
+  const it = current();
+  const proof = (it.kind ?? DATA.kind) === "proof";
+  $("big").src = picture(it.images) ?? it.images[DATA.sizes[0].id];
+  $("badge").dataset.tone = proof ? "success" : "warning";
+  $("badge").textContent = (proof ? "Real game: " : "Concept, not the game: ") + it.name;
+}
+const holdPicture = (h) => picture(current().holds?.[h.id]) ?? picture(h.images);
+
+for (const h of DATA.holds) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "oc-button";
+  b.dataset.variant = "outline";
+  b.textContent = h.label;
+  b.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    $("big").src = holdPicture(h);
+    $("badge").dataset.tone = h.tone ?? "info";
+    $("badge").textContent = h.badge;
+  });
+  for (const n of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(n, showCurrent);
+  b.addEventListener("contextmenu", (e) => e.preventDefault());
+  $("holds").append(b);
+}
+
+for (let n = 1; n <= 5; n++) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = "★";
+  b.setAttribute("aria-label", n + " of 5 stars");
+  b.addEventListener("click", () => {
+    const id = current().id;
+    state.ratings[id] = state.ratings[id] === n ? undefined : n;
+    draw();
+  });
+  $("stars").append(b);
+}
+$("stars").append(document.createElement("span"));
+$("pick").addEventListener("click", () => {
+  const it = current();
+  state.picks[pickGroup(it)] = state.picks[pickGroup(it)] === it.id ? undefined : it.id;
+  draw();
+});
+$("note").addEventListener("input", () => { state.notes[current().id] = $("note").value.trim() || undefined; drawStrip(); drawSummary(); });
+
+function step(by) {
+  const o = order();
+  state.item = o[(o.indexOf(state.item) + by + o.length) % o.length];
+  draw();
+}
+$("prev").addEventListener("click", () => step(-1));
+$("next").addEventListener("click", () => step(1));
+document.addEventListener("keydown", (e) => {
+  if (e.target.matches("textarea, input")) return;
+  if (e.key === "ArrowLeft") step(-1);
+  if (e.key === "ArrowRight") step(1);
+});
+
+function drawStrip() {
+  const host = $("strip");
+  host.hidden = DATA.items.length < 2;
+  host.textContent = "";
+  const groups = new Map();
+  for (const i of order()) {
+    const name = state.grouping ? DATA.items[i].groups?.[state.grouping] ?? "" : "";
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(i);
+  }
+  for (const [name, members] of groups) {
+    const g = document.createElement("div");
+    g.className = "group";
+    if (name) {
+      const label = document.createElement("small");
+      label.className = "oc-muted";
+      label.textContent = name;
+      g.append(label);
+    }
+    const row = document.createElement("div");
+    row.className = "row";
+    for (const i of members) {
+      const it = DATA.items[i];
+      const b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(i === state.item));
+      const im = document.createElement("img");
+      im.src = it.thumb ?? it.images[DATA.sizes[0].id];
+      im.alt = it.name;
+      const cap = document.createElement("small");
+      cap.textContent = it.name;
+      b.append(im, cap);
+      const mark = (state.picks[pickGroup(it)] === it.id ? "✓ " : "") + (state.ratings[it.id] ? "★" + state.ratings[it.id] : "") + (state.notes[it.id] ? " ✎" : "");
+      if (mark) {
+        const m = document.createElement("span");
+        m.className = "mark";
+        m.textContent = mark.trim();
+        b.append(m);
+      }
+      b.addEventListener("click", () => { state.item = i; draw(); });
+      row.append(b);
+    }
+    g.append(row);
+    host.append(g);
+  }
+  host.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+function drawSummary() {
+  const d = DATA.decisions.find((x) => x.id === state.decision);
+  const rated = Object.keys(clean(state.ratings)).length;
+  const noted = Object.keys(clean(state.notes)).length;
+  const parts = DATA.decisions.length ? [d ? d.label : "No option chosen"] : [];
+  const picked = Object.entries(clean(state.picks)).map(([g, id]) => (g ? g + ": " : "") + DATA.items.find((it) => it.id === id).name);
+  if (picked.length) parts.push("chosen: " + picked.join(", "));
+  else if (DATA.items.length > 1) parts.push("showing: " + current().name);
+  for (const [word, value] of [["keep", "keep"], ["revert", "revert"]]) {
+    const names = (DATA.changes ?? []).filter((c) => state.changes[c.id] === value).map((c) => c.label);
+    if (names.length) parts.push(word + ": " + names.join(", "));
+  }
+  if (rated) parts.push(rated + " rated");
+  if (noted) parts.push(noted + " with a note");
+  $("summary").textContent = parts.join(". ") + ".";
+}
+
+function draw() {
+  const it = current();
+  syncSizes();
+  syncGroupings();
+  syncChanges.forEach((sync) => sync());
+  $("viewer").dataset.size = state.size;
+  [...$("holds").children].forEach((b, i) => (b.hidden = !holdPicture(DATA.holds[i])));
+  $("pick").hidden = !DATA.pick || it.pick === false;
+  if (DATA.pick) {
+    const chosen = state.picks[pickGroup(it)] === it.id;
+    $("pick").textContent = (chosen ? (DATA.pick.chosen ?? "✓ Chosen for") + " " : DATA.pick.label + " ") + (pickGroup(it) || "this round");
+    $("pick").dataset.variant = chosen ? "" : "outline";
+  }
+  showCurrent();
+  $("name").textContent = it.name;
+  // Says which group the picture is in, so the user sees what the candidates are.
+  const names = [...new Set(DATA.items.map((x) => x.groups?.[state.grouping] ?? ""))];
+  const mine = it.groups?.[state.grouping] ?? "";
+  const members = DATA.items.filter((x) => (x.groups?.[state.grouping] ?? "") === mine);
+  $("where").hidden = !state.grouping || names.length < 2;
+  $("where").textContent = `${mine}: ${names.indexOf(mine) + 1} of ${names.length}. Picture ${members.indexOf(it) + 1} of ${members.length} in it.`;
+  $("remark").textContent = it.remark ?? "";
+  $("remark").hidden = !it.remark;
+  $("prev").hidden = $("next").hidden = DATA.items.length < 2;
+  $("stars").hidden = $("note").hidden = !DATA.rate;
+  const r = state.ratings[it.id] ?? 0;
+  [...$("stars").querySelectorAll("button")].forEach((b, i) => b.setAttribute("aria-pressed", String(i < r)));
+  $("stars").querySelector("span").textContent = r ? r + " of 5" : DATA.rateHint;
+  $("note").value = state.notes[it.id] ?? "";
+  drawStrip();
+  drawSummary();
+}
+
+$("factsbox").hidden = !DATA.facts.length;
+for (const f of DATA.facts) {
+  const li = document.createElement("li");
+  li.textContent = f;
+  $("facts").append(li);
+}
+$("changes").hidden = !(DATA.changes ?? []).length;
+const syncChanges = [];
+for (const c of DATA.changes ?? []) {
+  const row = document.createElement("div");
+  row.className = "change";
+  const words = document.createElement("span");
+  const t = document.createElement("b");
+  t.textContent = c.label;
+  const d = document.createElement("small");
+  d.className = "oc-muted";
+  d.textContent = c.detail ?? "";
+  words.append(t, d);
+  const seg = document.createElement("div");
+  seg.className = "oc-segmented";
+  // A second click on the same button clears the answer.
+  syncChanges.push(segmented(seg, [{ id: "keep", label: "Keep it" }, { id: "revert", label: "Revert it" }], () => state.changes[c.id], (v) => (state.changes[c.id] = state.changes[c.id] === v ? undefined : v)));
+  row.append(words, seg);
+  $("changes").append(row);
+}
+$("decisions").hidden = !DATA.decisions.length;
+for (const d of DATA.decisions) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "oc-option";
+  const t = document.createElement("b");
+  t.textContent = d.label;
+  const s = document.createElement("small");
+  s.className = "oc-muted";
+  s.textContent = d.detail ?? "";
+  b.append(t, s);
+  b.addEventListener("click", () => {
+    state.decision = state.decision === d.id ? null : d.id;
+    [...$("decisions").children].forEach((x, i) => x.setAttribute("aria-pressed", String(DATA.decisions[i].id === state.decision)));
+    drawSummary();
+  });
+  $("decisions").append(b);
+}
+
+$("send").addEventListener("click", async () => {
+  const data = { decision: state.decision, shown: current().id, picks: clean(state.picks), changes: clean(state.changes), ratings: clean(state.ratings), notes: clean(state.notes) };
+  const words = [$("summary").textContent];
+  const stars = Object.entries(data.ratings).map(([k, v]) => k + " " + v).join(", ");
+  if (stars) words.push("Stars: " + stars + ".");
+  await window.openchamber?.submit(data, words.join(" "));
+  $("send").disabled = true;
+  $("send").textContent = "Sent";
+  fold(words.join(" "));
+});
+
+// Folds the page to one line that says it was sent. The button on that line opens the page again, to read it.
+function fold(words) {
+  $("sentwords").textContent = [$("title").textContent, words].filter(Boolean).join(": ");
+  $("wrap").dataset.sent = "";
+}
+$("reopen").addEventListener("click", () => delete $("wrap").dataset.sent);
+
+// A reloaded page shows the answer that the user gave.
+const given = window.openchamber?.answer;
+if (given) {
+  Object.assign(state.ratings, given.ratings ?? {});
+  Object.assign(state.notes, given.notes ?? {});
+  Object.assign(state.picks, given.picks ?? {});
+  Object.assign(state.changes, given.changes ?? {});
+  state.decision = given.decision ?? null;
+  const i = DATA.items.findIndex((it) => it.id === given.shown);
+  if (i >= 0) state.item = i;
+  [...$("decisions").children].forEach((x, k) => x.setAttribute("aria-pressed", String(DATA.decisions[k].id === state.decision)));
+}
+state.item = order()[given ? order().indexOf(state.item) : 0] ?? 0;
+draw();
+if (given) {
+  $("send").disabled = true;
+  $("send").textContent = "Sent";
+  fold($("summary").textContent);
+}
+</script>
+</body>
+</html>
