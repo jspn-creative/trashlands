@@ -229,6 +229,7 @@
     <symbol id="i-zen" viewBox="0 0 24 24"><ellipse cx="12" cy="18.2" rx="9" ry="3.6" /><ellipse cx="12" cy="11.6" rx="6" ry="2.9" /><ellipse cx="12" cy="6.2" rx="3.6" ry="2.3" /></symbol>
     <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" /></symbol>
     <symbol id="i-locker" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 2.5h6a1 1 0 0 1 1 1v1.7A6 6 0 0 1 20 11v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20v-9a6 6 0 0 1 4-5.8V3.5a1 1 0 0 1 1-1zm1 2V5h4v-.5zM8 12.5v2h8v-2zm0 3.7V19h8v-2.8z" /></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="4.5" cy="12" r="2.6" /><circle cx="12" cy="12" r="2.6" /><circle cx="19.5" cy="12" r="2.6" /></symbol>
     <symbol id="i-stats" viewBox="0 0 24 24"><rect x="3" y="13" width="4.5" height="8" rx="1" /><rect x="9.75" y="8" width="4.5" height="13" rx="1" /><rect x="16.5" y="3" width="4.5" height="18" rx="1" /></symbol>
     <symbol id="i-daily" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 2.5a1 1 0 0 1 2 0V4h6V2.5a1 1 0 0 1 2 0V4h1.5A2.5 2.5 0 0 1 21 6.5v12a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-12A2.5 2.5 0 0 1 5.5 4H7zM5 9v9.5c0 .28.22.5.5.5h13a.5.5 0 0 0 .5-.5V9zm7 1.6 1.1 2.2 2.4.35-1.75 1.7.42 2.4L12 16.1l-2.17 1.15.42-2.4-1.75-1.7 2.4-.35z" /></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4.6c2.3 0 4 1.5 4 3.5 0 1.6-.9 2.5-1.9 3.2-.8.5-1 .9-1 1.5v.4h-2.3v-.6c0-1.3.6-2.1 1.6-2.8.8-.5 1.2-.9 1.2-1.6 0-.8-.6-1.3-1.6-1.3-1 0-1.7.5-1.9 1.5l-2.2-.5c.4-2 1.9-3.3 4.1-3.3zm-1.3 9.9h2.5v2.4h-2.5z" /></symbol>
@@ -276,8 +277,9 @@
     <div class="btn-row">
       <button id="play" class="plate" data-size="hero" type="button">Play</button>
       <button id="zen" class="plate" data-tone="soot" type="button"><svg aria-hidden="true"><use href="#i-zen" /></svg>Zen</button>
+      <button id="more" class="plate" data-tone="soot" type="button" aria-label="More" aria-expanded="false" aria-controls="more-row"><svg aria-hidden="true"><use href="#i-more" /></svg><span class="label">More</span></button>
     </div>
-    <div class="btn-row minor">
+    <div class="btn-row minor" id="more-row">
       <button id="open-locker" class="plate" data-tone="soot" type="button"><svg aria-hidden="true"><use href="#i-locker" /></svg>Locker</button>
       <button id="open-stats" class="plate" data-tone="soot" type="button"><svg aria-hidden="true"><use href="#i-stats" /></svg>Stats</button>
       <button id="open-daily" class="plate" data-tone="soot" type="button"><svg aria-hidden="true"><use href="#i-daily" /></svg>Daily</button>

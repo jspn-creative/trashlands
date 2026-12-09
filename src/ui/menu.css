@@ -45,14 +45,14 @@ body {
   & h1 {
     margin: 0;
     font-family: var(--font-title);
-    /* The word is as wide as the screen allows, less the padding of the menu and the outline of the letters. */
-    font-size: clamp(30px, min(calc((100vw - 76px) / var(--title-em)), 15dvh), 150px);
+    /* The word is as wide as the screen allows, less the padding of the menu and the outline of the letters. A short screen shrinks it to 56px at the least; below that the menu scrolls. */
+    font-size: clamp(30px, min(calc((100vw - 76px) / var(--title-em)), max(56px, 15dvh)), 150px);
     font-weight: var(--title-weight);
     line-height: 1.1;
     letter-spacing: 0.035em;
 
     @media (max-height: 470px) {
-      font-size: clamp(28px, min(calc((100vw - 76px) / var(--title-em)), 12dvh), 132px);
+      font-size: clamp(28px, min(calc((100vw - 76px) / var(--title-em)), max(56px, 12dvh)), 132px);
     }
   }
 
@@ -84,6 +84,11 @@ body {
 #home .mascot {
   @media (max-height: 470px) {
     min-height: 36px;
+  }
+
+  /* Below this height the mascot would shrink to a dot, so it leaves instead. */
+  @media (max-height: 360px) {
+    display: none;
   }
 }
 
@@ -162,6 +167,36 @@ body {
       --lip: 6px;
       font-size: 1.8em;
     }
+  }
+}
+
+/* On a short screen the home buttons take one row: Locker, Stats, and Daily wait behind a More button next to Zen. */
+#more {
+  display: none;
+}
+
+@media (max-height: 640px) {
+  #more {
+    display: inline-flex;
+  }
+
+  #home .btn-row:has(#more) {
+    flex-wrap: nowrap;
+  }
+
+  /* On a phone the More button is only its icon, so the row fits. */
+  @media (max-width: 440px) {
+    #more {
+      padding-inline: 0.9em;
+
+      & .label {
+        display: none;
+      }
+    }
+  }
+
+  #more-row:not(.open) {
+    display: none;
   }
 }
 

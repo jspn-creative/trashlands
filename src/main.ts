@@ -355,6 +355,14 @@ async function boot(): Promise<void> {
     home.classList.remove("hidden");
   };
 
+  // menu.css shows the More button only on a short screen, where the row it opens is hidden until then.
+  const moreBtn = $("more");
+  const setMoreOpen = (open: boolean) => {
+    $("more-row").classList.toggle("open", open);
+    moreBtn.setAttribute("aria-expanded", String(open));
+  };
+  moreBtn.addEventListener("click", () => setMoreOpen(moreBtn.getAttribute("aria-expanded") !== "true"));
+
   $("open-help").addEventListener("click", () => openPanel(helpPanel));
   $("help-back").addEventListener("click", () => closePanel(helpPanel));
   $("open-settings").addEventListener("click", () => openPanel(settingsPanel));
@@ -511,6 +519,7 @@ async function boot(): Promise<void> {
     hideOverlays();
     pauseBtn.style.display = "none";
     renderHome();
+    setMoreOpen(false);
     music.setDucked(false);
     music.play("main");
     setMenuBackdrop(true);
