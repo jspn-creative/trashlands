@@ -22,7 +22,7 @@ These parameters work only on the dev server. Add them to the address of the gam
 | `decals=<name>` | Loads another sheet of small ground sprites. Junkyard Park has `decals` (the default, tufts as brush strokes), `tufts-flat`, and `tufts-outlined`. The value `none` draws the map without them. |
 | `backdrop=<name>` | Loads another far background on a map that has one. Junk Orbit shows a solid rocky planet in front of space by default. `flat` shows space with no planet, and `bands` shows an earlier planet made of colored bands. The value `none` draws space in code, with no picture and no planet. |
 | `font=<name>`, `title=<name>` | Load another font for the menus or for the title. The menu fonts are `saira` (the default, Saira Condensed), `barlow`, `oswald`, and `avenir`. The title fonts are `anton` (the default), `archivo`, `barlow`, `saira`, and `oswald`. Only the two defaults ship. The other fonts are dev dependencies for a comparison. `src/ui/fonts.ts` holds both lists. |
-| `menubg=none` | Draws the menus without the layered junk heap background, on their earlier plain background. |
+| `menubg=none` | Draws the menus without the layered junk heap background, on the gradient that `src/ui/menu.css` draws. |
 | `edgeScale=<n>`, `edgeX=<n>` | Fit the grass that grows over the left edge of the Boardwalk planks. `edgeScale` sets the size of the grass shapes against their drawings, 0.35 by default. `edgeX` moves them right onto the boards by that many world units, or left with a negative number, -21 by default. Other maps ignore them. |
 
 Examples:

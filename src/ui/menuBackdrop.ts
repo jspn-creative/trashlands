@@ -7,7 +7,7 @@ let mounted = false;
 
 /**
  * Puts the layered junk heap background behind the menus. It shows on the menus and hides during a match.
- * In dev, ?menubg=none leaves it out, and the menus draw their earlier background.
+ * In dev, ?menubg=none leaves it out, and the menus draw the gradient of menu.css.
  */
 export function mountMenuBackdrop(): void {
   if (import.meta.env.DEV && new URLSearchParams(location.search).get("menubg") === "none") return;
