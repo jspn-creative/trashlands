@@ -9,9 +9,13 @@
   --bg-u: max(calc(100vw / 2240), calc(var(--vh) / 1776));
   /* The glow sits at 60.5% of the picture's height. Cropping the overflow in the same ratio keeps the glow at 60.5% of the screen at any shape, behind the mascot. */
   --bg-top: calc((var(--vh) - 1776 * var(--bg-u)) * 0.605);
-  /* The heaps keep their share of the screen height, as in the picture, so on a wide screen they stay at the edges and the middle opens up. On a narrow screen they shrink with the width instead, so they never close over the middle. The middle heaps shrink sooner, which also makes them read as farther away. */
-  --u-mid: min(calc(var(--vh) / 1776), calc(100vw / 1900));
-  --u-front: min(calc(var(--vh) / 1776), calc(100vw / 1500));
+  /* How far the screen falls short of 900 px of height. */
+  --short: max(0px, calc(900px - var(--vh)));
+  /* The heaps scale with the screen height down to 900 px, then at half that rate, so on a short screen they stay large and run off the top edge. */
+  --u-tall: calc((var(--vh) + var(--short) / 2) / 1776);
+  /* On a narrow screen the heaps shrink with the width instead, so they never close over the middle. The middle heaps shrink sooner, which also makes them read as farther away. */
+  --u-front: min(var(--u-tall), calc(100vw / 1500));
+  --u-mid: min(var(--u-tall), calc(100vw / 1900));
 
   position: fixed;
   inset: 0;
@@ -54,6 +58,7 @@ body.menu-backdrop #menu-backdrop.ready {
 
 /*
  * The middle heaps stand behind the front heaps. Their feet sit as far above the bottom edge as in the picture, 482 and 474 picture pixels, measured at the front heaps' scale, so a middle heap always starts partway up the front heap in front of it and never drifts away from it.
+ * On a short screen they also sink 0.4 px for each px of --short, so they drop behind the front heaps instead of floating in the sky.
  * Their tops are cut flat in the picture, so they fade in from above.
  */
 #menu-backdrop .mg-left,
@@ -64,14 +69,14 @@ body.menu-backdrop #menu-backdrop.ready {
 
 #menu-backdrop .mg-left {
   left: 0;
-  bottom: calc((1776 - 1294) * var(--u-front));
+  bottom: calc((1776 - 1294) * var(--u-front) - 0.4 * var(--short));
   width: calc(728 * var(--u-mid));
   height: calc(857 * var(--u-mid));
 }
 
 #menu-backdrop .mg-right {
   right: 0;
-  bottom: calc((1776 - 1302) * var(--u-front));
+  bottom: calc((1776 - 1302) * var(--u-front) - 0.4 * var(--short));
   width: calc(737 * var(--u-mid));
   height: calc(823 * var(--u-mid));
 }
